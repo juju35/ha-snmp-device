@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "snmp_device"
-VERSION: Final = "1.0.0"
+VERSION: Final = "1.1.0"
 
 CONF_VERSION: Final = "version"
 CONF_COMMUNITY: Final = "community"
@@ -36,6 +36,8 @@ MAX_SCAN_INTERVAL: Final = 600
 
 REQUEST_TIMEOUT: Final = 3
 REQUEST_RETRIES: Final = 2
+# How long the admin page has to answer, when the device is set up.
+WEB_TIMEOUT: Final = 2
 # Objects asked in one GET, and columns read side by side in one table request.
 MAX_OBJECTS: Final = 20
 MAX_COLUMNS: Final = 10

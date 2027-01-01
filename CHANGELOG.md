@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 - 2027-01-02
+
+### Features
+- **A link to the admin page of the device**, on its page in Home Assistant (*Visit*), when something answers at its address (port 80, else 443). The [network switch card](https://github.com/juju35/ha-switch-card) opens it too.
+
 ## 1.0.0 - 2027-01-01
 
 ### Features

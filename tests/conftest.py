@@ -122,6 +122,18 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
     """Load custom_components/snmp_device."""
 
 
+@pytest.fixture(autouse=True)
+def web() -> Generator[set[int]]:
+    """Ports open on the device for its admin page: none, and no connection made."""
+    ports: set[int] = set()
+
+    async def answers(_host: str, port: int) -> bool:
+        return port in ports
+
+    with patch("custom_components.snmp_device.web._async_answers", answers):
+        yield ports
+
+
 @pytest.fixture
 def switch() -> Generator[FakeSwitch]:
     """Replace the SNMP client by the fake switch."""

@@ -22,7 +22,7 @@ Home Assistant integration for SNMP devices, set up from the UI: give the addres
 ## Features
 
 - **Everything from the UI**: SNMP v1, v2c and v3 (authentication up to SHA-512, encryption up to AES-256); the ports, their names and their speed are read from the device
-- **One device** in Home Assistant, with its maker, model, firmware, serial number and MAC address when it gives them
+- **One device** in Home Assistant, with its maker, model, firmware, serial number and MAC address when it gives them, and a link to its admin page when it has one (port 80, else 443)
 - **Ports followed by name**: their SNMP index can change when the device restarts, each one keeps its own history
 - **Totals that only go up**: a 32-bit counter goes back to zero every 4.29 GB, and every counter when the device restarts. Home Assistant would take both for a reset and lose traffic; here nothing is lost, and the totals are saved
 - **64-bit counters** whenever the device has them, 32-bit ones otherwise
