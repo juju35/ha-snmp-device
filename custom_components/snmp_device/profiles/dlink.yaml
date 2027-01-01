@@ -1,0 +1,41 @@
+name: D-Link switches
+match: 1.3.6.1.4.1.171
+manufacturer: D-Link
+sensors:
+  - key: cpu
+    name: CPU usage
+    oid: 1.3.6.1.4.1.171.12.1.1.6.3.0
+    unit: '%'
+    state_class: measurement
+    precision: 0
+    icon: mdi:cpu-64-bit
+  - key: cpu
+    name: CPU usage
+    oid: 1.3.6.1.4.1.171.14.5.1.7.1.5
+    unit: '%'
+    state_class: measurement
+    precision: 0
+    icon: mdi:cpu-64-bit
+    table: average
+  - key: memory
+    name: Memory usage
+    oid: 1.3.6.1.4.1.171.12.1.1.9.1.4
+    unit: '%'
+    state_class: measurement
+    precision: 0
+    icon: mdi:memory
+    table: average
+  - key: temperature
+    name: Temperature
+    oid: 1.3.6.1.4.1.171.12.11.1.8.1.2
+    unit: °C
+    device_class: temperature
+    state_class: measurement
+    table: max
+  - key: temperature
+    name: Temperature
+    oid: 1.3.6.1.4.1.171.14.5.1.1.1.1.4
+    unit: °C
+    device_class: temperature
+    state_class: measurement
+    table: max

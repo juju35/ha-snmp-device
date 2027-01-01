@@ -1,0 +1,33 @@
+name: QNAP NAS
+match: 1.3.6.1.4.1.24681
+manufacturer: QNAP
+info:
+  model: 1.3.6.1.4.1.24681.1.2.12.0
+sensors:
+  - key: temperature
+    name: Temperature
+    oid: 1.3.6.1.4.1.24681.1.4.1.1.1.1.1.2.1.7
+    unit: °C
+    device_class: temperature
+    state_class: measurement
+    table: max
+  - key: cpu_temperature
+    name: CPU temperature
+    oid: 1.3.6.1.4.1.24681.1.4.1.1.1.1.4.2.0
+    unit: °C
+    device_class: temperature
+    state_class: measurement
+  - key: disk_temperature
+    name: Hottest disk
+    oid: 1.3.6.1.4.1.24681.1.4.1.1.1.1.5.2.1.6
+    unit: °C
+    device_class: temperature
+    state_class: measurement
+    table: max
+  - key: fan_1
+    name: Fan
+    oid: 1.3.6.1.4.1.24681.1.4.1.1.1.1.2.2.1.5
+    unit: rpm
+    state_class: measurement
+    icon: mdi:fan
+    table: first

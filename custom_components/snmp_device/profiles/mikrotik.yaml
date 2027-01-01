@@ -1,0 +1,52 @@
+name: MikroTik RouterOS and SwOS
+match: 1.3.6.1.4.1.14988
+manufacturer: MikroTik
+info:
+  model: 1.3.6.1.4.1.14988.1.1.7.9.0
+  firmware: 1.3.6.1.4.1.14988.1.1.4.4.0
+  serial: 1.3.6.1.4.1.14988.1.1.7.3.0
+sensors:
+  - key: temperature
+    name: Temperature
+    oid: 1.3.6.1.4.1.14988.1.1.3.10.0
+    unit: °C
+    device_class: temperature
+    state_class: measurement
+    scale: 0.1
+    precision: 1
+  - key: cpu_temperature
+    name: CPU temperature
+    oid: 1.3.6.1.4.1.14988.1.1.3.11.0
+    unit: °C
+    device_class: temperature
+    state_class: measurement
+    scale: 0.1
+    precision: 1
+  - key: voltage
+    name: Voltage
+    oid: 1.3.6.1.4.1.14988.1.1.3.8.0
+    unit: V
+    device_class: voltage
+    state_class: measurement
+    scale: 0.1
+    precision: 1
+  - key: power
+    name: Power
+    oid: 1.3.6.1.4.1.14988.1.1.3.12.0
+    unit: W
+    device_class: power
+    state_class: measurement
+    precision: 1
+    scale: 0.1
+  - key: fan_1
+    name: Fan 1
+    oid: 1.3.6.1.4.1.14988.1.1.3.17.0
+    unit: rpm
+    state_class: measurement
+    icon: mdi:fan
+  - key: fan_2
+    name: Fan 2
+    oid: 1.3.6.1.4.1.14988.1.1.3.18.0
+    unit: rpm
+    state_class: measurement
+    icon: mdi:fan

@@ -1,0 +1,148 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "SNMP uređaj",
+        "description": "Unesite adresu uređaja. SNMP mora biti uključen u njegovim podešavanjima; dodelite mu stalnu IP adresu.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "version": "Verzija SNMP-a"
+        },
+        "data_description": {
+          "host": "IP adresa ili ime hosta uređaja, na primer 192.168.1.12.",
+          "port": "Podrazumevano 161.",
+          "version": "v2c za većinu uređaja. v1 ima samo 32-bitne brojače, v3 šifruje zahteve."
+        }
+      },
+      "reconfigure": {
+        "title": "Promena adrese ili pristupnih podataka",
+        "description": "Uređaj mora biti uključen: njegov odgovor se proverava.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "version": "Verzija SNMP-a"
+        },
+        "data_description": {
+          "host": "IP adresa ili ime hosta uređaja, na primer 192.168.1.12.",
+          "port": "Podrazumevano 161.",
+          "version": "v2c za većinu uređaja. v1 ima samo 32-bitne brojače, v3 šifruje zahteve."
+        }
+      },
+      "community": {
+        "title": "Zajednica",
+        "description": "Zajednica za {host}. Dovoljan je pristup samo za čitanje.",
+        "data": {
+          "community": "Zajednica"
+        },
+        "data_description": {
+          "community": "Kao što piše u SNMP podešavanjima uređaja, često public."
+        }
+      },
+      "v3": {
+        "title": "SNMPv3 korisnik",
+        "description": "Korisnik za {host}. Dovoljan je pristup samo za čitanje.",
+        "data": {
+          "username": "Korisničko ime",
+          "auth_protocol": "Protokol za proveru identiteta",
+          "auth_key": "Ključ za proveru identiteta",
+          "priv_protocol": "Protokol za šifrovanje",
+          "priv_key": "Ključ za šifrovanje"
+        },
+        "data_description": {
+          "auth_key": "Najmanje 8 znakova. Ostavite prazno bez provere identiteta.",
+          "priv_key": "Najmanje 8 znakova. Ostavite prazno bez šifrovanja."
+        }
+      },
+      "interfaces": {
+        "title": "Uređaj je pronađen",
+        "description": "{device}\n\nIzaberite šta postaje entitet. Kasnije to možete promeniti u opcijama.",
+        "data": {
+          "name": "Naziv",
+          "interfaces": "Portovi i interfejsi",
+          "periods": "Zbirovi za dan i mesec",
+          "takeover": "Preuzmi YAML senzore"
+        },
+        "data_description": {
+          "name": "Naziv uređaja; njime počinju nazivi njegovih entiteta.",
+          "interfaces": "Portovi su izabrani, ostalo (VLAN, agregacije, lokalna petlja) nije.",
+          "periods": "Dodaje saobraćaj primljen i poslat danas i ovog meseca, za svaki port.",
+          "takeover": "U vašim YAML datotekama pronađeni su senzori saobraćaja ovog uređaja ({count}). Novi će preuzeti njihove ID-jeve entiteta, a time i istoriju, kada ih uklonite iz tih datoteka."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nema upotrebljivog odgovora. Proverite adresu, verziju, zajednicu i da li uređaj prihvata zahteve od Home Assistant-a.",
+      "invalid_auth": "Uređaj odbija ovog korisnika ili ove ključeve.",
+      "key_too_short": "Ovaj protokol zahteva ključ od najmanje 8 znakova.",
+      "privacy_needs_authentication": "Šifrovanje zahteva protokol za proveru identiteta."
+    },
+    "abort": {
+      "already_configured": "Ovaj uređaj je već podešen.",
+      "reauth_successful": "Pristupni podaci su ažurirani.",
+      "reconfigure_successful": "Uređaj je ažuriran.",
+      "wrong_device": "Na ovoj adresi odgovara drugi uređaj."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcije",
+        "data": {
+          "interfaces": "Portovi i interfejsi",
+          "scan_interval": "Interval ažuriranja",
+          "periods": "Zbirovi za dan i mesec"
+        },
+        "data_description": {
+          "interfaces": "Entiteti interfejsa koji više nije izabran se brišu.",
+          "scan_interval": "Zadržite 30 sekundi ili manje ako uređaj ima samo 32-bitne brojače: na opterećenom gigabitnom portu vraćaju se na nulu svake 34 sekunde.",
+          "periods": "Dodaje saobraćaj primljen i poslat danas i ovog meseca, za svaki port."
+        }
+      }
+    }
+  },
+  "selector": {
+    "version": {
+      "options": {
+        "1": "v1",
+        "2c": "v2c",
+        "3": "v3"
+      }
+    },
+    "auth_protocol": {
+      "options": {
+        "none": "Nema",
+        "md5": "MD5",
+        "sha": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512"
+      }
+    },
+    "priv_protocol": {
+      "options": {
+        "none": "Nema",
+        "des": "DES",
+        "aes128": "AES-128",
+        "aes192": "AES-192",
+        "aes256": "AES-256"
+      }
+    }
+  },
+  "issues": {
+    "remove_yaml": {
+      "title": "{name}: YAML senzori za uklanjanje",
+      "description": "Novi senzori uređaja {name} spremni su da zamene senzore napisane u YAML-u ({count}):\n\n{entities}\n\nZa sada rade uporedo, pa ih možete uporediti.\n\n1. Uklonite `snmp` senzore hosta `{host}` iz YAML datoteka.\n2. Ponovo pokrenite Home Assistant.\n\nNovi senzori tada preuzimaju ove ID-jeve entiteta i nastavljaju njihovu istoriju. Ako je neki imao `unique_id`, obrišite i njegov stari entitet u **Podešavanja → Uređaji i usluge → Entiteti**."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "Uređaj ne odgovara: {error}"
+    },
+    "invalid_auth": {
+      "message": "Uređaj odbija pristupne podatke."
+    }
+  }
+}

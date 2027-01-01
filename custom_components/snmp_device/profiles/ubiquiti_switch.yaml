@@ -1,0 +1,16 @@
+name: Ubiquiti UniFi switches and EdgeSwitch
+match: 1.3.6.1.4.1.4413
+manufacturer: Ubiquiti
+info:
+  model: 1.3.6.1.4.1.4413.1.1.1.1.1.3.0
+  firmware: 1.3.6.1.4.1.4413.1.1.1.1.1.13.0
+sensors:
+  - key: temperature
+    name: Temperature
+    oid: 1.3.6.1.4.1.4413.1.1.43.1.8.1.5
+    unit: °C
+    device_class: temperature
+    state_class: measurement
+    table: max
+    ignore:
+      - 0

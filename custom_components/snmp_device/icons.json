@@ -1,0 +1,65 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "online": {
+        "default": "mdi:lan-connect",
+        "state": {
+          "off": "mdi:lan-disconnect"
+        }
+      },
+      "link": {
+        "default": "mdi:ethernet",
+        "state": {
+          "off": "mdi:ethernet-off"
+        }
+      }
+    },
+    "sensor": {
+      "received": {
+        "default": "mdi:download-network"
+      },
+      "sent": {
+        "default": "mdi:upload-network"
+      },
+      "received_rate": {
+        "default": "mdi:download"
+      },
+      "sent_rate": {
+        "default": "mdi:upload"
+      },
+      "received_today": {
+        "default": "mdi:download-network-outline"
+      },
+      "sent_today": {
+        "default": "mdi:upload-network-outline"
+      },
+      "received_this_month": {
+        "default": "mdi:download-network-outline"
+      },
+      "sent_this_month": {
+        "default": "mdi:upload-network-outline"
+      },
+      "speed": {
+        "default": "mdi:speedometer"
+      },
+      "receive_errors": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "send_errors": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "last_restart": {
+        "default": "mdi:restart"
+      },
+      "uptime": {
+        "default": "mdi:timer-outline"
+      },
+      "cpu": {
+        "default": "mdi:cpu-64-bit"
+      },
+      "memory": {
+        "default": "mdi:memory"
+      }
+    }
+  }
+}

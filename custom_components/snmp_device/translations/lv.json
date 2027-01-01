@@ -1,0 +1,148 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "SNMP ierīce",
+        "description": "Ievadiet ierīces adresi. SNMP jābūt ieslēgtam tās iestatījumos; piešķiriet tai pastāvīgu IP adresi.",
+        "data": {
+          "host": "Resursdators",
+          "port": "Ports",
+          "version": "SNMP versija"
+        },
+        "data_description": {
+          "host": "Ierīces IP adrese vai resursdatora nosaukums, piemēram, 192.168.1.12.",
+          "port": "Pēc noklusējuma 161.",
+          "version": "v2c lielākajai daļai ierīču. v1 ir tikai 32 bitu skaitītāji, v3 šifrē pieprasījumus."
+        }
+      },
+      "reconfigure": {
+        "title": "Mainīt adresi vai piekļuves datus",
+        "description": "Ierīcei jābūt ieslēgtai: tās atbilde tiek pārbaudīta.",
+        "data": {
+          "host": "Resursdators",
+          "port": "Ports",
+          "version": "SNMP versija"
+        },
+        "data_description": {
+          "host": "Ierīces IP adrese vai resursdatora nosaukums, piemēram, 192.168.1.12.",
+          "port": "Pēc noklusējuma 161.",
+          "version": "v2c lielākajai daļai ierīču. v1 ir tikai 32 bitu skaitītāji, v3 šifrē pieprasījumus."
+        }
+      },
+      "community": {
+        "title": "Kopiena",
+        "description": "{host} kopiena. Pietiek ar lasīšanas piekļuvi.",
+        "data": {
+          "community": "Kopiena"
+        },
+        "data_description": {
+          "community": "Kā norādīts ierīces SNMP iestatījumos, bieži public."
+        }
+      },
+      "v3": {
+        "title": "SNMPv3 lietotājs",
+        "description": "{host} lietotājs. Pietiek ar lasīšanas piekļuvi.",
+        "data": {
+          "username": "Lietotājvārds",
+          "auth_protocol": "Autentifikācijas protokols",
+          "auth_key": "Autentifikācijas atslēga",
+          "priv_protocol": "Šifrēšanas protokols",
+          "priv_key": "Šifrēšanas atslēga"
+        },
+        "data_description": {
+          "auth_key": "Vismaz 8 rakstzīmes. Bez autentifikācijas atstājiet tukšu.",
+          "priv_key": "Vismaz 8 rakstzīmes. Bez šifrēšanas atstājiet tukšu."
+        }
+      },
+      "interfaces": {
+        "title": "Ierīce atrasta",
+        "description": "{device}\n\nIzvēlieties, kas kļūs par entītijām. Vēlāk to var mainīt opcijās.",
+        "data": {
+          "name": "Nosaukums",
+          "interfaces": "Porti un saskarnes",
+          "periods": "Dienas un mēneša kopsummas",
+          "takeover": "Pārņemt YAML sensorus"
+        },
+        "data_description": {
+          "name": "Ierīces nosaukums; ar to sākas tās entītiju nosaukumi.",
+          "interfaces": "Porti ir izvēlēti, pārējais (VLAN, apvienotie savienojumi, atgriezeniskā cilpa) nav.",
+          "periods": "Katram portam pievieno šodien un šomēnes saņemto un nosūtīto datplūsmu.",
+          "takeover": "Jūsu YAML failos atrasti šīs ierīces datplūsmas sensori ({count}). Jaunie pārņems to entītiju ID un līdz ar to vēsturi, tiklīdz tos izņemsiet no šiem failiem."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nav izmantojamas atbildes. Pārbaudiet adresi, versiju, kopienu un to, vai ierīce pieņem pieprasījumus no Home Assistant.",
+      "invalid_auth": "Ierīce noraida šo lietotāju vai šīs atslēgas.",
+      "key_too_short": "Šim protokolam vajadzīga vismaz 8 rakstzīmju atslēga.",
+      "privacy_needs_authentication": "Šifrēšanai vajadzīgs autentifikācijas protokols."
+    },
+    "abort": {
+      "already_configured": "Šī ierīce jau ir konfigurēta.",
+      "reauth_successful": "Piekļuves dati ir atjaunināti.",
+      "reconfigure_successful": "Ierīce ir atjaunināta.",
+      "wrong_device": "Šajā adresē atbild cita ierīce."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcijas",
+        "data": {
+          "interfaces": "Porti un saskarnes",
+          "scan_interval": "Atjaunināšanas intervāls",
+          "periods": "Dienas un mēneša kopsummas"
+        },
+        "data_description": {
+          "interfaces": "Saskarnes, kas vairs nav izvēlēta, entītijas tiek dzēstas.",
+          "scan_interval": "Atstājiet 30 sekundes vai mazāk, ja ierīcei ir tikai 32 bitu skaitītāji: noslogotā gigabita portā tie nonāk atpakaļ pie nulles ik pēc 34 sekundēm.",
+          "periods": "Katram portam pievieno šodien un šomēnes saņemto un nosūtīto datplūsmu."
+        }
+      }
+    }
+  },
+  "selector": {
+    "version": {
+      "options": {
+        "1": "v1",
+        "2c": "v2c",
+        "3": "v3"
+      }
+    },
+    "auth_protocol": {
+      "options": {
+        "none": "Nav",
+        "md5": "MD5",
+        "sha": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512"
+      }
+    },
+    "priv_protocol": {
+      "options": {
+        "none": "Nav",
+        "des": "DES",
+        "aes128": "AES-128",
+        "aes192": "AES-192",
+        "aes256": "AES-256"
+      }
+    }
+  },
+  "issues": {
+    "remove_yaml": {
+      "title": "{name}: noņemamie YAML sensori",
+      "description": "{name} jaunie sensori ir gatavi aizstāt YAML rakstītos sensorus ({count}):\n\n{entities}\n\nPagaidām tie darbojas līdztekus, tāpēc varat tos salīdzināt.\n\n1. Izņemiet `{host}` `snmp` sensorus no YAML failiem.\n2. Restartējiet Home Assistant.\n\nTad jaunie sensori pārņem šos entītiju ID un turpina to vēsturi. Ja kādam no tiem bija `unique_id`, izdzēsiet arī tā veco entītiju sadaļā **Iestatījumi → Ierīces un pakalpojumi → Entītijas**."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "Ierīce neatbild: {error}"
+    },
+    "invalid_auth": {
+      "message": "Ierīce noraida piekļuves datus."
+    }
+  }
+}

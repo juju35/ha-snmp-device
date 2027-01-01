@@ -1,0 +1,82 @@
+name: 'Standard MIBs: PoE (POWER-ETHERNET-MIB), UPS (RFC 1628), printers (Printer-MIB)'
+match: '1.3'
+sensors:
+  - key: poe_power
+    name: PoE power
+    oid: 1.3.6.1.2.1.105.1.3.1.1.4
+    unit: W
+    device_class: power
+    state_class: measurement
+    precision: 1
+    table: sum
+    icon: mdi:power-plug
+  - key: poe_budget
+    name: PoE budget
+    oid: 1.3.6.1.2.1.105.1.3.1.1.2
+    unit: W
+    device_class: power
+    state_class: measurement
+    precision: 1
+    table: sum
+    icon: mdi:power-plug-outline
+  - key: battery_charge
+    name: Battery charge
+    oid: 1.3.6.1.2.1.33.1.2.4.0
+    unit: '%'
+    device_class: battery
+    state_class: measurement
+  - key: battery_runtime
+    name: Battery runtime
+    oid: 1.3.6.1.2.1.33.1.2.3.0
+    device_class: duration
+    state_class: measurement
+    unit: min
+  - key: battery_temperature
+    name: Battery temperature
+    oid: 1.3.6.1.2.1.33.1.2.7.0
+    unit: °C
+    device_class: temperature
+    state_class: measurement
+    ignore:
+      - 0
+  - key: ups_load
+    name: Load
+    oid: 1.3.6.1.2.1.33.1.4.4.1.5
+    unit: '%'
+    state_class: measurement
+    precision: 0
+    table: max
+    icon: mdi:gauge
+  - key: ups_power
+    name: Output power
+    oid: 1.3.6.1.2.1.33.1.4.4.1.4
+    unit: W
+    device_class: power
+    state_class: measurement
+    precision: 1
+    table: sum
+  - key: input_voltage
+    name: Input voltage
+    oid: 1.3.6.1.2.1.33.1.3.3.1.3
+    unit: V
+    device_class: voltage
+    state_class: measurement
+    table: first
+  - key: output_source
+    name: Output source
+    oid: 1.3.6.1.2.1.33.1.4.1.0
+    values:
+      1: other
+      2: none
+      3: normal
+      4: bypass
+      5: battery
+      6: booster
+      7: reducer
+    icon: mdi:power-plug-battery
+  - key: printed_pages
+    name: Printed pages
+    oid: 1.3.6.1.2.1.43.10.2.1.4
+    table: first
+    state_class: total_increasing
+    icon: mdi:printer

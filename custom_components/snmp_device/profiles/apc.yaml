@@ -1,0 +1,99 @@
+name: APC UPS and rack PDU
+match: 1.3.6.1.4.1.318
+manufacturer: APC
+sensors:
+  - key: battery_charge
+    name: Battery charge
+    oid: 1.3.6.1.4.1.318.1.1.1.2.2.1.0
+    unit: '%'
+    device_class: battery
+    state_class: measurement
+  - key: battery_runtime
+    name: Battery runtime
+    oid: 1.3.6.1.4.1.318.1.1.1.2.2.3.0
+    device_class: duration
+    state_class: measurement
+    unit: min
+    scale: 0.000166666667
+    ignore:
+      - 4294967295
+  - key: battery_temperature
+    name: Battery temperature
+    oid: 1.3.6.1.4.1.318.1.1.1.2.2.2.0
+    unit: °C
+    device_class: temperature
+    state_class: measurement
+    ignore:
+      - 0
+      - 255
+  - key: ups_load
+    name: Load
+    oid: 1.3.6.1.4.1.318.1.1.1.4.2.3.0
+    unit: '%'
+    state_class: measurement
+    precision: 0
+    icon: mdi:gauge
+  - key: ups_power
+    name: Output power
+    oid: 1.3.6.1.4.1.318.1.1.1.4.2.8.0
+    unit: W
+    device_class: power
+    state_class: measurement
+    precision: 1
+    ignore:
+      - -1
+  - key: input_voltage
+    name: Input voltage
+    oid: 1.3.6.1.4.1.318.1.1.1.3.2.1.0
+    unit: V
+    device_class: voltage
+    state_class: measurement
+  - key: output_source
+    name: Output source
+    oid: 1.3.6.1.4.1.318.1.1.1.4.1.1.0
+    values:
+      1: unknown
+      2: online
+      3: battery
+      4: boost
+      5: sleeping
+      6: bypass
+      7: 'off'
+      8: rebooting
+      9: bypass
+      10: bypass
+      11: sleeping
+      12: trim
+      13: eco
+      14: standby
+      15: battery test
+    icon: mdi:power-plug-battery
+  - key: battery_replacement
+    name: Battery replacement
+    oid: 1.3.6.1.4.1.318.1.1.1.2.2.4.0
+    values:
+      1: not needed
+      2: needed
+    icon: mdi:battery-alert
+  - key: pdu_power
+    name: PDU power
+    oid: 1.3.6.1.4.1.318.1.1.26.4.3.1.5
+    unit: W
+    device_class: power
+    state_class: measurement
+    precision: 1
+    table: sum
+    scale: 10
+    ignore:
+      - -1
+  - key: pdu_energy
+    name: PDU energy
+    oid: 1.3.6.1.4.1.318.1.1.26.4.3.1.9
+    unit: kWh
+    device_class: energy
+    state_class: total_increasing
+    table: sum
+    scale: 0.1
+    precision: 1
+    ignore:
+      - -1

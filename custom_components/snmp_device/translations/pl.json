@@ -1,0 +1,148 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Urządzenie SNMP",
+        "description": "Podaj adres urządzenia. SNMP musi być włączone w jego ustawieniach; nadaj mu stały adres IP.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "version": "Wersja SNMP"
+        },
+        "data_description": {
+          "host": "Adres IP lub nazwa hosta urządzenia, na przykład 192.168.1.12.",
+          "port": "Domyślnie 161.",
+          "version": "v2c dla większości urządzeń. v1 ma tylko liczniki 32-bitowe, v3 szyfruje zapytania."
+        }
+      },
+      "reconfigure": {
+        "title": "Zmień adres lub dane logowania",
+        "description": "Urządzenie musi być włączone: sprawdzana jest jego odpowiedź.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "version": "Wersja SNMP"
+        },
+        "data_description": {
+          "host": "Adres IP lub nazwa hosta urządzenia, na przykład 192.168.1.12.",
+          "port": "Domyślnie 161.",
+          "version": "v2c dla większości urządzeń. v1 ma tylko liczniki 32-bitowe, v3 szyfruje zapytania."
+        }
+      },
+      "community": {
+        "title": "Społeczność",
+        "description": "Społeczność {host}. Wystarczy dostęp tylko do odczytu.",
+        "data": {
+          "community": "Społeczność"
+        },
+        "data_description": {
+          "community": "Zgodnie z ustawieniami SNMP urządzenia, często public."
+        }
+      },
+      "v3": {
+        "title": "Użytkownik SNMPv3",
+        "description": "Użytkownik {host}. Wystarczy dostęp tylko do odczytu.",
+        "data": {
+          "username": "Nazwa użytkownika",
+          "auth_protocol": "Protokół uwierzytelniania",
+          "auth_key": "Klucz uwierzytelniania",
+          "priv_protocol": "Protokół szyfrowania",
+          "priv_key": "Klucz szyfrowania"
+        },
+        "data_description": {
+          "auth_key": "Co najmniej 8 znaków. Zostaw puste bez uwierzytelniania.",
+          "priv_key": "Co najmniej 8 znaków. Zostaw puste bez szyfrowania."
+        }
+      },
+      "interfaces": {
+        "title": "Znaleziono urządzenie",
+        "description": "{device}\n\nWybierz, co ma stać się encjami. Możesz to później zmienić w opcjach.",
+        "data": {
+          "name": "Nazwa",
+          "interfaces": "Porty i interfejsy",
+          "periods": "Sumy dzienne i miesięczne",
+          "takeover": "Przejmij czujniki YAML"
+        },
+        "data_description": {
+          "name": "Nazwa urządzenia; od niej zaczynają się nazwy jego encji.",
+          "interfaces": "Porty są wybrane, reszta (VLAN, agregacje, pętla zwrotna) nie.",
+          "periods": "Dodaje ruch odebrany i wysłany dzisiaj i w tym miesiącu, dla każdego portu.",
+          "takeover": "W plikach YAML znaleziono czujniki ruchu tego urządzenia ({count}). Nowe przejmą ich identyfikatory encji, a więc i historię, gdy usuniesz je z tych plików."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Brak użytecznej odpowiedzi. Sprawdź adres, wersję, społeczność i to, czy urządzenie przyjmuje zapytania z Home Assistant.",
+      "invalid_auth": "Urządzenie odrzuca tego użytkownika lub te klucze.",
+      "key_too_short": "Ten protokół wymaga klucza o długości co najmniej 8 znaków.",
+      "privacy_needs_authentication": "Szyfrowanie wymaga protokołu uwierzytelniania."
+    },
+    "abort": {
+      "already_configured": "To urządzenie jest już skonfigurowane.",
+      "reauth_successful": "Dane logowania zostały zaktualizowane.",
+      "reconfigure_successful": "Urządzenie zostało zaktualizowane.",
+      "wrong_device": "Pod tym adresem odpowiada inne urządzenie."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje",
+        "data": {
+          "interfaces": "Porty i interfejsy",
+          "scan_interval": "Częstotliwość aktualizacji",
+          "periods": "Sumy dzienne i miesięczne"
+        },
+        "data_description": {
+          "interfaces": "Encje interfejsu, który nie jest już wybrany, są usuwane.",
+          "scan_interval": "Zachowaj 30 sekund lub mniej, jeśli urządzenie ma tylko liczniki 32-bitowe: na obciążonym porcie gigabitowym zerują się co 34 sekundy.",
+          "periods": "Dodaje ruch odebrany i wysłany dzisiaj i w tym miesiącu, dla każdego portu."
+        }
+      }
+    }
+  },
+  "selector": {
+    "version": {
+      "options": {
+        "1": "v1",
+        "2c": "v2c",
+        "3": "v3"
+      }
+    },
+    "auth_protocol": {
+      "options": {
+        "none": "Brak",
+        "md5": "MD5",
+        "sha": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512"
+      }
+    },
+    "priv_protocol": {
+      "options": {
+        "none": "Brak",
+        "des": "DES",
+        "aes128": "AES-128",
+        "aes192": "AES-192",
+        "aes256": "AES-256"
+      }
+    }
+  },
+  "issues": {
+    "remove_yaml": {
+      "title": "{name}: czujniki YAML do usunięcia",
+      "description": "Nowe czujniki {name} są gotowe zastąpić czujniki zapisane w YAML ({count}):\n\n{entities}\n\nNa razie działają obok siebie, więc możesz je porównać.\n\n1. Usuń czujniki `snmp` hosta `{host}` z plików YAML.\n2. Uruchom ponownie Home Assistant.\n\nNowe czujniki przejmą wtedy te identyfikatory encji i będą kontynuować ich historię. Jeśli któryś miał `unique_id`, usuń też jego starą encję w **Ustawienia → Urządzenia i usługi → Encje**."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "Urządzenie nie odpowiada: {error}"
+    },
+    "invalid_auth": {
+      "message": "Urządzenie odrzuca dane logowania."
+    }
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "SNMP-eszköz",
+        "description": "Add meg az eszköz címét. Az SNMP-t be kell kapcsolni a beállításaiban; adj neki állandó IP-címet.",
+        "data": {
+          "host": "Gazdagép",
+          "port": "Port",
+          "version": "SNMP-verzió"
+        },
+        "data_description": {
+          "host": "Az eszköz IP-címe vagy gazdagépneve, például 192.168.1.12.",
+          "port": "Alapértelmezés: 161.",
+          "version": "v2c a legtöbb eszközhöz. A v1 csak 32 bites számlálókat ismer, a v3 titkosítja a kéréseket."
+        }
+      },
+      "reconfigure": {
+        "title": "A cím vagy a hitelesítő adatok módosítása",
+        "description": "Az eszköznek bekapcsolva kell lennie: a válaszát ellenőrizzük.",
+        "data": {
+          "host": "Gazdagép",
+          "port": "Port",
+          "version": "SNMP-verzió"
+        },
+        "data_description": {
+          "host": "Az eszköz IP-címe vagy gazdagépneve, például 192.168.1.12.",
+          "port": "Alapértelmezés: 161.",
+          "version": "v2c a legtöbb eszközhöz. A v1 csak 32 bites számlálókat ismer, a v3 titkosítja a kéréseket."
+        }
+      },
+      "community": {
+        "title": "Közösség",
+        "description": "{host} közössége. Elég a csak olvasási hozzáférés.",
+        "data": {
+          "community": "Közösség"
+        },
+        "data_description": {
+          "community": "Ahogy az eszköz SNMP-beállításaiban szerepel, gyakran public."
+        }
+      },
+      "v3": {
+        "title": "SNMPv3-felhasználó",
+        "description": "{host} felhasználója. Elég a csak olvasási hozzáférés.",
+        "data": {
+          "username": "Felhasználónév",
+          "auth_protocol": "Hitelesítési protokoll",
+          "auth_key": "Hitelesítési kulcs",
+          "priv_protocol": "Titkosítási protokoll",
+          "priv_key": "Titkosítási kulcs"
+        },
+        "data_description": {
+          "auth_key": "Legalább 8 karakter. Hitelesítés nélkül hagyd üresen.",
+          "priv_key": "Legalább 8 karakter. Titkosítás nélkül hagyd üresen."
+        }
+      },
+      "interfaces": {
+        "title": "Eszköz található",
+        "description": "{device}\n\nVálaszd ki, miből legyen entitás. Később a beállításokban módosíthatod.",
+        "data": {
+          "name": "Név",
+          "interfaces": "Portok és interfészek",
+          "periods": "Napi és havi összegek",
+          "takeover": "A YAML-érzékelők átvétele"
+        },
+        "data_description": {
+          "name": "Az eszköz neve; az entitásai neve ezzel kezdődik.",
+          "interfaces": "A portok ki vannak választva, a többi (VLAN, összevont kapcsolat, loopback) nem.",
+          "periods": "Minden porthoz hozzáadja a ma és ebben a hónapban fogadott és küldött forgalmat.",
+          "takeover": "{count} forgalomérzékelő található ehhez az eszközhöz a YAML-fájljaidban. Az újak átveszik az entitásazonosítóikat, így az előzményeiket is, amint eltávolítod őket ezekből a fájlokból."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nincs használható válasz. Ellenőrizd a címet, a verziót, a közösséget, és hogy az eszköz fogadja-e a Home Assistant kéréseit.",
+      "invalid_auth": "Az eszköz elutasítja ezt a felhasználót vagy ezeket a kulcsokat.",
+      "key_too_short": "Ehhez a protokollhoz legalább 8 karakteres kulcs kell.",
+      "privacy_needs_authentication": "A titkosításhoz hitelesítési protokoll kell."
+    },
+    "abort": {
+      "already_configured": "Ez az eszköz már be van állítva.",
+      "reauth_successful": "A hitelesítő adatok frissültek.",
+      "reconfigure_successful": "Az eszköz frissült.",
+      "wrong_device": "Ezen a címen egy másik eszköz válaszol."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Beállítások",
+        "data": {
+          "interfaces": "Portok és interfészek",
+          "scan_interval": "Frissítési időköz",
+          "periods": "Napi és havi összegek"
+        },
+        "data_description": {
+          "interfaces": "A már nem kiválasztott interfész entitásai törlődnek.",
+          "scan_interval": "Maradj 30 másodpercnél vagy kevesebbnél, ha az eszköznek csak 32 bites számlálói vannak: egy terhelt gigabites porton 34 másodpercenként lenullázódnak.",
+          "periods": "Minden porthoz hozzáadja a ma és ebben a hónapban fogadott és küldött forgalmat."
+        }
+      }
+    }
+  },
+  "selector": {
+    "version": {
+      "options": {
+        "1": "v1",
+        "2c": "v2c",
+        "3": "v3"
+      }
+    },
+    "auth_protocol": {
+      "options": {
+        "none": "Nincs",
+        "md5": "MD5",
+        "sha": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512"
+      }
+    },
+    "priv_protocol": {
+      "options": {
+        "none": "Nincs",
+        "des": "DES",
+        "aes128": "AES-128",
+        "aes192": "AES-192",
+        "aes256": "AES-256"
+      }
+    }
+  },
+  "issues": {
+    "remove_yaml": {
+      "title": "{name}: eltávolítandó YAML-érzékelők",
+      "description": "{name} új érzékelői készen állnak {count} YAML-ben írt érzékelő leváltására:\n\n{entities}\n\nEgyelőre egymás mellett működnek, így összehasonlíthatod őket.\n\n1. Távolítsd el `{host}` `snmp` érzékelőit a YAML-fájljaidból.\n2. Indítsd újra a Home Assistantot.\n\nAz új érzékelők ekkor átveszik ezeket az entitásazonosítókat, és folytatják az előzményeiket. Ha valamelyiknek volt `unique_id` értéke, töröld a régi entitását is itt: **Beállítások → Eszközök és szolgáltatások → Entitások**."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "Az eszköz nem válaszol: {error}"
+    },
+    "invalid_auth": {
+      "message": "Az eszköz elutasítja a hitelesítő adatokat."
+    }
+  }
+}

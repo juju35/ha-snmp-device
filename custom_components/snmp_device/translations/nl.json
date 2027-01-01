@@ -1,0 +1,148 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "SNMP-apparaat",
+        "description": "Voer het adres van het apparaat in. SNMP moet in de instellingen ervan aanstaan; geef het een vast IP-adres.",
+        "data": {
+          "host": "Host",
+          "port": "Poort",
+          "version": "SNMP-versie"
+        },
+        "data_description": {
+          "host": "IP-adres of hostnaam van het apparaat, bijvoorbeeld 192.168.1.12.",
+          "port": "Standaard 161.",
+          "version": "v2c voor de meeste apparaten. v1 heeft alleen 32-bits tellers, v3 versleutelt de verzoeken."
+        }
+      },
+      "reconfigure": {
+        "title": "Adres of inloggegevens wijzigen",
+        "description": "Het apparaat moet aanstaan: het antwoord wordt gecontroleerd.",
+        "data": {
+          "host": "Host",
+          "port": "Poort",
+          "version": "SNMP-versie"
+        },
+        "data_description": {
+          "host": "IP-adres of hostnaam van het apparaat, bijvoorbeeld 192.168.1.12.",
+          "port": "Standaard 161.",
+          "version": "v2c voor de meeste apparaten. v1 heeft alleen 32-bits tellers, v3 versleutelt de verzoeken."
+        }
+      },
+      "community": {
+        "title": "Community",
+        "description": "Community van {host}. Alleen lezen is genoeg.",
+        "data": {
+          "community": "Community"
+        },
+        "data_description": {
+          "community": "Zoals vermeld in de SNMP-instellingen van het apparaat, vaak public."
+        }
+      },
+      "v3": {
+        "title": "SNMPv3-gebruiker",
+        "description": "Gebruiker van {host}. Alleen lezen is genoeg.",
+        "data": {
+          "username": "Gebruikersnaam",
+          "auth_protocol": "Authenticatieprotocol",
+          "auth_key": "Authenticatiesleutel",
+          "priv_protocol": "Versleutelingsprotocol",
+          "priv_key": "Versleutelingssleutel"
+        },
+        "data_description": {
+          "auth_key": "Minstens 8 tekens. Laat leeg zonder authenticatie.",
+          "priv_key": "Minstens 8 tekens. Laat leeg zonder versleuteling."
+        }
+      },
+      "interfaces": {
+        "title": "Apparaat gevonden",
+        "description": "{device}\n\nKies wat entiteiten worden. Je kunt dit later in de opties wijzigen.",
+        "data": {
+          "name": "Naam",
+          "interfaces": "Poorten en interfaces",
+          "periods": "Totalen van de dag en de maand",
+          "takeover": "De YAML-sensoren overnemen"
+        },
+        "data_description": {
+          "name": "Naam van het apparaat; die van de entiteiten beginnen ermee.",
+          "interfaces": "De poorten zijn gekozen, de rest (VLAN's, aggregaties, loopback) niet.",
+          "periods": "Voegt voor elke poort het vandaag en deze maand ontvangen en verzonden verkeer toe.",
+          "takeover": "Er zijn {count} verkeerssensoren van dit apparaat in je YAML-bestanden gevonden. De nieuwe nemen hun entiteits-ID's over, en dus hun geschiedenis, zodra je ze uit die bestanden hebt verwijderd."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Geen bruikbaar antwoord. Controleer het adres, de versie, de community en of het apparaat verzoeken van Home Assistant accepteert.",
+      "invalid_auth": "Het apparaat weigert deze gebruiker of deze sleutels.",
+      "key_too_short": "Dit protocol heeft een sleutel van minstens 8 tekens nodig.",
+      "privacy_needs_authentication": "Versleuteling heeft een authenticatieprotocol nodig."
+    },
+    "abort": {
+      "already_configured": "Dit apparaat is al geconfigureerd.",
+      "reauth_successful": "De inloggegevens zijn bijgewerkt.",
+      "reconfigure_successful": "Het apparaat is bijgewerkt.",
+      "wrong_device": "Op dit adres antwoordt een ander apparaat."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opties",
+        "data": {
+          "interfaces": "Poorten en interfaces",
+          "scan_interval": "Update-interval",
+          "periods": "Totalen van de dag en de maand"
+        },
+        "data_description": {
+          "interfaces": "De entiteiten van een interface die niet meer gekozen is, worden verwijderd.",
+          "scan_interval": "Houd 30 seconden of minder aan als het apparaat alleen 32-bits tellers heeft: op een drukke gigabitpoort springen ze elke 34 seconden terug naar nul.",
+          "periods": "Voegt voor elke poort het vandaag en deze maand ontvangen en verzonden verkeer toe."
+        }
+      }
+    }
+  },
+  "selector": {
+    "version": {
+      "options": {
+        "1": "v1",
+        "2c": "v2c",
+        "3": "v3"
+      }
+    },
+    "auth_protocol": {
+      "options": {
+        "none": "Geen",
+        "md5": "MD5",
+        "sha": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512"
+      }
+    },
+    "priv_protocol": {
+      "options": {
+        "none": "Geen",
+        "des": "DES",
+        "aes128": "AES-128",
+        "aes192": "AES-192",
+        "aes256": "AES-256"
+      }
+    }
+  },
+  "issues": {
+    "remove_yaml": {
+      "title": "{name}: YAML-sensoren verwijderen",
+      "description": "De nieuwe sensoren van {name} zijn klaar om {count} in YAML geschreven sensoren te vervangen:\n\n{entities}\n\nVoorlopig werken beide naast elkaar, zodat je ze kunt vergelijken.\n\n1. Verwijder de `snmp`-sensoren van `{host}` uit je YAML-bestanden.\n2. Start Home Assistant opnieuw.\n\nDe nieuwe sensoren nemen dan deze entiteits-ID's over en zetten hun geschiedenis voort. Had een ervan een `unique_id`, verwijder dan ook de oude entiteit in **Instellingen → Apparaten & diensten → Entiteiten**."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "Het apparaat antwoordt niet: {error}"
+    },
+    "invalid_auth": {
+      "message": "Het apparaat weigert de inloggegevens."
+    }
+  }
+}

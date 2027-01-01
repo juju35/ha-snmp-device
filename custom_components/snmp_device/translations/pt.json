@@ -1,0 +1,148 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Dispositivo SNMP",
+        "description": "Introduza o endereço do dispositivo. O SNMP tem de estar ativado nas suas definições; atribua-lhe um endereço IP fixo.",
+        "data": {
+          "host": "Anfitrião",
+          "port": "Porta",
+          "version": "Versão do SNMP"
+        },
+        "data_description": {
+          "host": "Endereço IP ou nome de anfitrião do dispositivo, por exemplo 192.168.1.12.",
+          "port": "161 por predefinição.",
+          "version": "v2c para a maioria dos dispositivos. v1 só tem contadores de 32 bits, v3 cifra os pedidos."
+        }
+      },
+      "reconfigure": {
+        "title": "Alterar o endereço ou as credenciais",
+        "description": "O dispositivo tem de estar ligado: a sua resposta é verificada.",
+        "data": {
+          "host": "Anfitrião",
+          "port": "Porta",
+          "version": "Versão do SNMP"
+        },
+        "data_description": {
+          "host": "Endereço IP ou nome de anfitrião do dispositivo, por exemplo 192.168.1.12.",
+          "port": "161 por predefinição.",
+          "version": "v2c para a maioria dos dispositivos. v1 só tem contadores de 32 bits, v3 cifra os pedidos."
+        }
+      },
+      "community": {
+        "title": "Comunidade",
+        "description": "Comunidade de {host}. Basta uma só de leitura.",
+        "data": {
+          "community": "Comunidade"
+        },
+        "data_description": {
+          "community": "Tal como indicada nas definições SNMP do dispositivo, muitas vezes public."
+        }
+      },
+      "v3": {
+        "title": "Utilizador SNMPv3",
+        "description": "Utilizador de {host}. Basta um só de leitura.",
+        "data": {
+          "username": "Nome de utilizador",
+          "auth_protocol": "Protocolo de autenticação",
+          "auth_key": "Chave de autenticação",
+          "priv_protocol": "Protocolo de cifra",
+          "priv_key": "Chave de cifra"
+        },
+        "data_description": {
+          "auth_key": "Pelo menos 8 caracteres. Deixe vazio sem autenticação.",
+          "priv_key": "Pelo menos 8 caracteres. Deixe vazio sem cifra."
+        }
+      },
+      "interfaces": {
+        "title": "Dispositivo encontrado",
+        "description": "{device}\n\nEscolha o que passa a ser entidade. Pode alterar mais tarde nas opções.",
+        "data": {
+          "name": "Nome",
+          "interfaces": "Portas e interfaces",
+          "periods": "Totais do dia e do mês",
+          "takeover": "Substituir os sensores YAML"
+        },
+        "data_description": {
+          "name": "Nome do dispositivo; os das suas entidades começam por ele.",
+          "interfaces": "As portas estão escolhidas, o resto (VLAN, agregados, loopback) não.",
+          "periods": "Acrescenta o tráfego recebido e enviado hoje e este mês, para cada porta.",
+          "takeover": "Foram encontrados {count} sensores de tráfego deste dispositivo nos seus ficheiros YAML. Os novos ficarão com os seus ID de entidade, e portanto com o seu histórico, depois de os retirar desses ficheiros."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Sem resposta utilizável. Verifique o endereço, a versão, a comunidade e se o dispositivo aceita pedidos do Home Assistant.",
+      "invalid_auth": "O dispositivo recusa este utilizador ou estas chaves.",
+      "key_too_short": "Este protocolo precisa de uma chave com pelo menos 8 caracteres.",
+      "privacy_needs_authentication": "A cifra precisa de um protocolo de autenticação."
+    },
+    "abort": {
+      "already_configured": "Este dispositivo já está configurado.",
+      "reauth_successful": "As credenciais foram atualizadas.",
+      "reconfigure_successful": "O dispositivo foi atualizado.",
+      "wrong_device": "Outro dispositivo responde neste endereço."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções",
+        "data": {
+          "interfaces": "Portas e interfaces",
+          "scan_interval": "Intervalo de atualização",
+          "periods": "Totais do dia e do mês"
+        },
+        "data_description": {
+          "interfaces": "As entidades de uma interface que deixou de estar escolhida são eliminadas.",
+          "scan_interval": "Mantenha 30 segundos ou menos se o dispositivo só tiver contadores de 32 bits: numa porta gigabit carregada, voltam a zero a cada 34 segundos.",
+          "periods": "Acrescenta o tráfego recebido e enviado hoje e este mês, para cada porta."
+        }
+      }
+    }
+  },
+  "selector": {
+    "version": {
+      "options": {
+        "1": "v1",
+        "2c": "v2c",
+        "3": "v3"
+      }
+    },
+    "auth_protocol": {
+      "options": {
+        "none": "Nenhum",
+        "md5": "MD5",
+        "sha": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512"
+      }
+    },
+    "priv_protocol": {
+      "options": {
+        "none": "Nenhum",
+        "des": "DES",
+        "aes128": "AES-128",
+        "aes192": "AES-192",
+        "aes256": "AES-256"
+      }
+    }
+  },
+  "issues": {
+    "remove_yaml": {
+      "title": "{name}: sensores YAML a retirar",
+      "description": "Os novos sensores de {name} estão prontos para substituir {count} sensores escritos em YAML:\n\n{entities}\n\nPor agora funcionam ambos lado a lado, para os poder comparar.\n\n1. Retire os sensores `snmp` de `{host}` dos seus ficheiros YAML.\n2. Reinicie o Home Assistant.\n\nOs novos sensores ficam então com estes ID de entidade e continuam o seu histórico. Se algum tinha um `unique_id`, elimine também a sua entidade antiga em **Definições → Dispositivos e serviços → Entidades**."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "O dispositivo não responde: {error}"
+    },
+    "invalid_auth": {
+      "message": "O dispositivo recusa as credenciais."
+    }
+  }
+}

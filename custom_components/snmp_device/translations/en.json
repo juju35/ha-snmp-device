@@ -1,0 +1,205 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "SNMP device",
+        "description": "Enter the address of the device. SNMP must be turned on in its settings; give it a fixed IP address.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "version": "SNMP version"
+        },
+        "data_description": {
+          "host": "IP address or host name of the device, for example 192.168.1.12.",
+          "port": "161 by default.",
+          "version": "v2c for most devices. v1 only has 32-bit counters, v3 encrypts the requests."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the address or the credentials",
+        "description": "The device must be on: its answer is checked.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "version": "SNMP version"
+        },
+        "data_description": {
+          "host": "IP address or host name of the device, for example 192.168.1.12.",
+          "port": "161 by default.",
+          "version": "v2c for most devices. v1 only has 32-bit counters, v3 encrypts the requests."
+        }
+      },
+      "community": {
+        "title": "Community",
+        "description": "Community of {host}. A read-only one is enough.",
+        "data": {
+          "community": "Community"
+        },
+        "data_description": {
+          "community": "As written in the SNMP settings of the device, often public."
+        }
+      },
+      "v3": {
+        "title": "SNMPv3 user",
+        "description": "User of {host}. A read-only one is enough.",
+        "data": {
+          "username": "User name",
+          "auth_protocol": "Authentication protocol",
+          "auth_key": "Authentication key",
+          "priv_protocol": "Encryption protocol",
+          "priv_key": "Encryption key"
+        },
+        "data_description": {
+          "auth_key": "At least 8 characters. Leave empty without authentication.",
+          "priv_key": "At least 8 characters. Leave empty without encryption."
+        }
+      },
+      "interfaces": {
+        "title": "Device found",
+        "description": "{device}\n\nChoose what becomes entities. You can change it later in the options.",
+        "data": {
+          "name": "Name",
+          "interfaces": "Ports and interfaces",
+          "periods": "Totals of the day and the month",
+          "takeover": "Take over the YAML sensors"
+        },
+        "data_description": {
+          "name": "Name of the device; its entities start with it.",
+          "interfaces": "The ports are chosen, the rest (VLANs, aggregates, loopback) is not.",
+          "periods": "Adds the traffic received and sent today and this month, for each port.",
+          "takeover": "{count} traffic sensors of this device were found in your YAML files. The new ones will take their entity IDs, hence their history, once you have removed them from these files."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No usable answer. Check the address, the version, the community, and that the device accepts requests from Home Assistant.",
+      "invalid_auth": "The device refuses this user or these keys.",
+      "key_too_short": "This protocol needs a key of at least 8 characters.",
+      "privacy_needs_authentication": "Encryption needs an authentication protocol."
+    },
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "reauth_successful": "The credentials have been updated.",
+      "reconfigure_successful": "The device has been updated.",
+      "wrong_device": "Another device answers at this address."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "interfaces": "Ports and interfaces",
+          "scan_interval": "Update interval",
+          "periods": "Totals of the day and the month"
+        },
+        "data_description": {
+          "interfaces": "The entities of an interface that is no longer chosen are deleted.",
+          "scan_interval": "Keep 30 seconds or less when the device only has 32-bit counters: on a busy gigabit port, they go back to zero every 34 seconds.",
+          "periods": "Adds the traffic received and sent today and this month, for each port."
+        }
+      }
+    }
+  },
+  "selector": {
+    "version": {
+      "options": {
+        "1": "v1",
+        "2c": "v2c",
+        "3": "v3"
+      }
+    },
+    "auth_protocol": {
+      "options": {
+        "none": "None",
+        "md5": "MD5",
+        "sha": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512"
+      }
+    },
+    "priv_protocol": {
+      "options": {
+        "none": "None",
+        "des": "DES",
+        "aes128": "AES-128",
+        "aes192": "AES-192",
+        "aes256": "AES-256"
+      }
+    }
+  },
+  "issues": {
+    "remove_yaml": {
+      "title": "{name}: YAML sensors to remove",
+      "description": "The new sensors of {name} are ready to replace {count} sensors written in YAML:\n\n{entities}\n\nBoth run side by side for now, so you can compare them.\n\n1. Remove the `snmp` sensors of `{host}` from your YAML files.\n2. Restart Home Assistant.\n\nThe new sensors then take these entity IDs and go on with their history. If one of them had a `unique_id`, also delete its old entity in **Settings → Devices & services → Entities**."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "The device does not answer: {error}"
+    },
+    "invalid_auth": {
+      "message": "The device refuses the credentials."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      },
+      "link": {
+        "name": "{port}"
+      }
+    },
+    "sensor": {
+      "received": {
+        "name": "{port} received"
+      },
+      "sent": {
+        "name": "{port} sent"
+      },
+      "received_rate": {
+        "name": "{port} receive rate"
+      },
+      "sent_rate": {
+        "name": "{port} send rate"
+      },
+      "received_today": {
+        "name": "{port} received today"
+      },
+      "sent_today": {
+        "name": "{port} sent today"
+      },
+      "received_this_month": {
+        "name": "{port} received this month"
+      },
+      "sent_this_month": {
+        "name": "{port} sent this month"
+      },
+      "speed": {
+        "name": "{port} speed"
+      },
+      "receive_errors": {
+        "name": "{port} receive errors"
+      },
+      "send_errors": {
+        "name": "{port} send errors"
+      },
+      "last_restart": {
+        "name": "Last restart"
+      },
+      "uptime": {
+        "name": "Uptime"
+      },
+      "cpu": {
+        "name": "CPU usage"
+      },
+      "memory": {
+        "name": "Memory usage"
+      }
+    }
+  }
+}

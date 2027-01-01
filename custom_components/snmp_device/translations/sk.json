@@ -1,0 +1,148 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Zariadenie SNMP",
+        "description": "Zadajte adresu zariadenia. SNMP musí byť zapnuté v jeho nastaveniach; prideľte mu pevnú IP adresu.",
+        "data": {
+          "host": "Hostiteľ",
+          "port": "Port",
+          "version": "Verzia SNMP"
+        },
+        "data_description": {
+          "host": "IP adresa alebo názov hostiteľa zariadenia, napríklad 192.168.1.12.",
+          "port": "Predvolene 161.",
+          "version": "v2c pre väčšinu zariadení. v1 má len 32-bitové počítadlá, v3 šifruje požiadavky."
+        }
+      },
+      "reconfigure": {
+        "title": "Zmeniť adresu alebo prihlasovacie údaje",
+        "description": "Zariadenie musí byť zapnuté: jeho odpoveď sa overuje.",
+        "data": {
+          "host": "Hostiteľ",
+          "port": "Port",
+          "version": "Verzia SNMP"
+        },
+        "data_description": {
+          "host": "IP adresa alebo názov hostiteľa zariadenia, napríklad 192.168.1.12.",
+          "port": "Predvolene 161.",
+          "version": "v2c pre väčšinu zariadení. v1 má len 32-bitové počítadlá, v3 šifruje požiadavky."
+        }
+      },
+      "community": {
+        "title": "Komunita",
+        "description": "Komunita {host}. Stačí prístup len na čítanie.",
+        "data": {
+          "community": "Komunita"
+        },
+        "data_description": {
+          "community": "Ako je uvedená v nastaveniach SNMP zariadenia, často public."
+        }
+      },
+      "v3": {
+        "title": "Používateľ SNMPv3",
+        "description": "Používateľ {host}. Stačí prístup len na čítanie.",
+        "data": {
+          "username": "Meno používateľa",
+          "auth_protocol": "Protokol overenia",
+          "auth_key": "Kľúč overenia",
+          "priv_protocol": "Protokol šifrovania",
+          "priv_key": "Šifrovací kľúč"
+        },
+        "data_description": {
+          "auth_key": "Aspoň 8 znakov. Bez overenia nechajte prázdne.",
+          "priv_key": "Aspoň 8 znakov. Bez šifrovania nechajte prázdne."
+        }
+      },
+      "interfaces": {
+        "title": "Zariadenie sa našlo",
+        "description": "{device}\n\nVyberte, čo sa stane entitami. Neskôr to môžete zmeniť v možnostiach.",
+        "data": {
+          "name": "Názov",
+          "interfaces": "Porty a rozhrania",
+          "periods": "Súčty za deň a mesiac",
+          "takeover": "Prevziať senzory YAML"
+        },
+        "data_description": {
+          "name": "Názov zariadenia; začínajú sa ním názvy jeho entít.",
+          "interfaces": "Porty sú vybrané, ostatné (VLAN, agregácie, loopback) nie.",
+          "periods": "Pre každý port pridá prenos prijatý a odoslaný dnes a tento mesiac.",
+          "takeover": "Vo vašich súboroch YAML sa našli senzory prenosu tohto zariadenia ({count}). Nové prevezmú ich ID entít, a teda aj históriu, keď ich z týchto súborov odstránite."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Žiadna použiteľná odpoveď. Skontrolujte adresu, verziu, komunitu a či zariadenie prijíma požiadavky z Home Assistant.",
+      "invalid_auth": "Zariadenie odmieta tohto používateľa alebo tieto kľúče.",
+      "key_too_short": "Tento protokol vyžaduje kľúč s aspoň 8 znakmi.",
+      "privacy_needs_authentication": "Šifrovanie vyžaduje protokol overenia."
+    },
+    "abort": {
+      "already_configured": "Toto zariadenie je už nakonfigurované.",
+      "reauth_successful": "Prihlasovacie údaje boli aktualizované.",
+      "reconfigure_successful": "Zariadenie bolo aktualizované.",
+      "wrong_device": "Na tejto adrese odpovedá iné zariadenie."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Možnosti",
+        "data": {
+          "interfaces": "Porty a rozhrania",
+          "scan_interval": "Interval aktualizácie",
+          "periods": "Súčty za deň a mesiac"
+        },
+        "data_description": {
+          "interfaces": "Entity rozhrania, ktoré už nie je vybrané, sa odstránia.",
+          "scan_interval": "Ponechajte 30 sekúnd alebo menej, ak má zariadenie len 32-bitové počítadlá: na vyťaženom gigabitovom porte sa vynulujú každých 34 sekúnd.",
+          "periods": "Pre každý port pridá prenos prijatý a odoslaný dnes a tento mesiac."
+        }
+      }
+    }
+  },
+  "selector": {
+    "version": {
+      "options": {
+        "1": "v1",
+        "2c": "v2c",
+        "3": "v3"
+      }
+    },
+    "auth_protocol": {
+      "options": {
+        "none": "Žiadny",
+        "md5": "MD5",
+        "sha": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512"
+      }
+    },
+    "priv_protocol": {
+      "options": {
+        "none": "Žiadny",
+        "des": "DES",
+        "aes128": "AES-128",
+        "aes192": "AES-192",
+        "aes256": "AES-256"
+      }
+    }
+  },
+  "issues": {
+    "remove_yaml": {
+      "title": "{name}: senzory YAML na odstránenie",
+      "description": "Nové senzory {name} sú pripravené nahradiť senzory zapísané v YAML ({count}):\n\n{entities}\n\nZatiaľ bežia súbežne, takže ich môžete porovnať.\n\n1. Odstráňte senzory `snmp` hostiteľa `{host}` zo súborov YAML.\n2. Reštartujte Home Assistant.\n\nNové senzory potom prevezmú tieto ID entít a pokračujú v ich histórii. Ak niektorý mal `unique_id`, odstráňte aj jeho starú entitu v časti **Nastavenia → Zariadenia a služby → Entity**."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "Zariadenie neodpovedá: {error}"
+    },
+    "invalid_auth": {
+      "message": "Zariadenie odmieta prihlasovacie údaje."
+    }
+  }
+}

@@ -1,0 +1,24 @@
+name: PowerWalker UPS
+match: 1.3.6.1.4.1.935
+manufacturer: PowerWalker
+sensors:
+  - key: battery_charge
+    name: Battery charge
+    oid: 1.3.6.1.4.1.935.10.1.1.3.4.0
+    unit: '%'
+    device_class: battery
+    state_class: measurement
+  - key: battery_runtime
+    name: Battery runtime
+    oid: 1.3.6.1.4.1.935.10.1.1.3.3.0
+    device_class: duration
+    state_class: measurement
+    unit: min
+  - key: temperature
+    name: Temperature
+    oid: 1.3.6.1.4.1.935.10.1.1.2.2.0
+    unit: °C
+    device_class: temperature
+    state_class: measurement
+    scale: 0.1
+    precision: 1
