@@ -27,15 +27,13 @@ from .const import (
 )
 from .device import DeviceReader, Identity, Reading, async_complete_identity, async_read_identity
 from .profiles import Profile, async_profile
-from .traffic import Traffic, has_restarted
+from .traffic import Moment, Traffic, has_restarted
 
 _LOGGER = logging.getLogger(__name__)
 
 DIRECTIONS = ("received", "sent")
 # Past this many intervals without an answer, the traffic is an average over the gap: no rate.
 RATE_GAP = 3
-# The start time worked out from the uptime moves by a few seconds: kept within this margin.
-START_MARGIN = timedelta(seconds=60)
 
 type SnmpConfigEntry = ConfigEntry[SnmpCoordinator]
 
@@ -59,8 +57,8 @@ class SnmpCoordinator(DataUpdateCoordinator[Reading]):
         self._store = store_for(hass, entry.entry_id)
         self._saved_at: datetime | None = None
         self._identity_at: datetime | None = None
-        self._read_at: datetime | None = None
-        self._uptime: float | None = None
+        self._last: Reading | None = None
+        self._silent = False
         self.identity = Identity()
         self.profile = Profile()
         self.started: datetime | None = None
@@ -85,8 +83,6 @@ class SnmpCoordinator(DataUpdateCoordinator[Reading]):
             key: {direction: Traffic.from_dict(data) for direction, data in directions.items()}
             for key, directions in saved.get("traffic", {}).items()
         }
-        self._uptime = saved.get("uptime")
-        self._read_at = dt_util.parse_datetime(saved.get("read_at") or "")
         if not saved.get("taken_over"):
             self.takeover = dict(self.config_entry.data.get(CONF_TAKEOVER, {}))
 
@@ -94,6 +90,8 @@ class SnmpCoordinator(DataUpdateCoordinator[Reading]):
         """One poll."""
         now = dt_util.utcnow()
         try:
+            if self._silent:
+                await self._client.async_resolve()
             if self._identity_at is None or now - self._identity_at >= IDENTITY_INTERVAL:
                 await self._async_identify()
                 self._identity_at = now
@@ -101,10 +99,12 @@ class SnmpCoordinator(DataUpdateCoordinator[Reading]):
         except SnmpAuthError as err:
             raise ConfigEntryAuthFailed(translation_domain=DOMAIN, translation_key="invalid_auth") from err
         except SnmpError as err:
+            self._silent = True
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="no_answer", translation_placeholders={"error": str(err)}
             ) from err
-        self._count(reading, now)
+        self._silent = False
+        self._count(reading)
         await self._async_save(now)
         return reading
 
@@ -120,34 +120,25 @@ class SnmpCoordinator(DataUpdateCoordinator[Reading]):
             if self.identity.firmware and device.sw_version != self.identity.firmware:
                 registry.async_update_device(device.id, sw_version=self.identity.firmware)
 
-    def _count(self, reading: Reading, now: datetime) -> None:
-        elapsed = None if self._read_at is None else (now - self._read_at).total_seconds()
-        if elapsed is not None and elapsed <= 0:
-            elapsed = None  # the clock went back
-        restarted = has_restarted(self._uptime, reading.uptime, elapsed or 0)
-        if restarted:
-            self._identity_at = None  # a new firmware, maybe other interfaces
-        local = dt_util.as_local(now)
+    def _count(self, reading: Reading) -> None:
         assert self.update_interval is not None
         longest = self.update_interval.total_seconds() * RATE_GAP
+        moment = Moment(reading.at, dt_util.as_local(reading.at), reading.clock, reading.uptime)
         for key in self.interfaces:
             if (interface := reading.interfaces.get(key)) is None:
                 continue
             directions = self.traffic.setdefault(key, {direction: Traffic() for direction in DIRECTIONS})
             for direction, traffic in directions.items():
-                if (raw := getattr(interface, direction)) is None:
-                    continue
-                first = traffic.raw is None
-                traffic.update(raw, interface.bits, None if first else elapsed, interface.speed, restarted, local)
-                if restarted or (elapsed or 0) > longest:
-                    traffic.rate = None
-                self._follow_yaml(key, direction, traffic)
-        if reading.uptime is not None:
-            started = now - timedelta(seconds=reading.uptime)
-            # The uptime itself wraps after 497 days: the start time only moves when the device restarted.
-            if self.started is None or (restarted and abs(started - self.started) > START_MARGIN):
-                self.started = started.replace(microsecond=0)
-        self._uptime, self._read_at = reading.uptime, now
+                if (raw := getattr(interface, direction)) is not None:
+                    traffic.update(raw, interface.bits, interface.speed, moment, longest)
+                    self._follow_yaml(key, direction, traffic)
+        last, self._last = self._last, reading
+        restarted = last is not None and has_restarted(last.uptime, reading.uptime, reading.clock - last.clock)
+        if restarted:
+            self._identity_at = None  # a new firmware, maybe other interfaces
+        # The uptime itself wraps after 497 days: the start time only moves when the device restarted.
+        if reading.uptime is not None and (self.started is None or restarted):
+            self.started = (reading.at - timedelta(seconds=reading.uptime)).replace(microsecond=0)
 
     def _follow_yaml(self, key: str, direction: str, traffic: Traffic) -> None:
         """While the YAML sensor is still there, remember its value: the total goes on from it."""
@@ -173,8 +164,6 @@ class SnmpCoordinator(DataUpdateCoordinator[Reading]):
                 for key, directions in self.traffic.items()
                 if key in self.interfaces
             },
-            "uptime": self._uptime,
-            "read_at": self._read_at.isoformat() if self._read_at else None,
             "taken_over": not self.takeover,
         }
 

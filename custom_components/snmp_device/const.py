@@ -36,7 +36,11 @@ MAX_SCAN_INTERVAL: Final = 600
 
 REQUEST_TIMEOUT: Final = 3
 REQUEST_RETRIES: Final = 2
-BULK_ROWS: Final = 20
+# Objects asked in one GET, and columns read side by side in one table request.
+MAX_OBJECTS: Final = 20
+MAX_COLUMNS: Final = 10
+# Values asked in one table request: what fits in one Ethernet packet.
+BULK_VALUES: Final = 40
 # A table longer than this is cut: an agent whose OIDs never end must not hold Home Assistant.
 MAX_ROWS: Final = 2000
 # Longest text kept from the device (names, descriptions).

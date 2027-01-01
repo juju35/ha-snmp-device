@@ -134,6 +134,79 @@ async def test_restart_of_home_assistant(
     assert _state(hass, "sensor.switch_port_1_received") == str(GIGABYTE + 700)
 
 
+async def test_restart_during_a_long_stop(
+    hass: HomeAssistant, switch: FakeSwitch, entry: MockConfigEntry, freezer: Any
+) -> None:
+    """The switch restarted while Home Assistant was off, and has been on for longer than before."""
+    switch.uptime = 3600
+    await _setup(hass, entry)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    switch.uptime, switch.ports["g1"]["in"] = 4 * 3600, GIGABYTE + 5
+    freezer.tick(timedelta(hours=5))
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _state(hass, "sensor.switch_port_1_received") == str(2 * GIGABYTE + 5)
+
+
+async def test_port_missing_after_a_restart(
+    hass: HomeAssistant, switch: FakeSwitch, entry: MockConfigEntry, freezer: Any
+) -> None:
+    """Its first reading after the restart is not taken for a wrap."""
+    switch.wide = False
+    switch.ports["g1"]["in"] = 3 * GIGABYTE
+    await _setup(hass, entry)
+    first = switch.ports.pop("g1")
+    switch.uptime = 5
+    await _poll(hass, freezer)
+    assert _state(hass, "sensor.switch_port_1_received") == "unavailable"
+    switch.ports = {"g1": first | {"in": 1000}, **switch.ports}
+    switch.uptime = 35
+    await _poll(hass, freezer)
+    assert _state(hass, "sensor.switch_port_1_received") == str(3 * GIGABYTE + 1000)
+
+
+async def test_failing_tables(hass: HomeAssistant, switch: FakeSwitch, entry: MockConfigEntry, freezer: Any) -> None:
+    """Without the names, the poll is lost; without the counters, only the traffic waits."""
+    await _setup(hass, entry)
+    switch.broken = {mib.IF_NAME}
+    await _poll(hass, freezer)
+    assert _state(hass, "binary_sensor.switch_port_1") == "unavailable"
+    switch.broken = {mib.IF_IN_ERRORS, mib.IF_HC_IN_OCTETS, mib.IF_IN_OCTETS}
+    await _poll(hass, freezer)
+    assert _state(hass, "binary_sensor.switch_port_1") == "on"
+    assert _state(hass, "sensor.switch_port_1_received") == str(GIGABYTE)
+    switch.broken = set()
+    switch.traffic(90, g1=300)
+    await _poll(hass, freezer)
+    assert _state(hass, "sensor.switch_port_1_received") == str(GIGABYTE + 300)
+
+
+async def test_few_requests(hass: HomeAssistant, switch: FakeSwitch, entry: MockConfigEntry, freezer: Any) -> None:
+    """All the tables of a poll are read at once, with 32-bit counters too."""
+    switch.wide = False
+    await _setup(hass, entry)
+    switch.tables = 0
+    await _poll(hass, freezer)
+    assert switch.tables == 1
+
+
+async def test_address_looked_up_after_a_silence(
+    hass: HomeAssistant, switch: FakeSwitch, entry: MockConfigEntry, freezer: Any
+) -> None:
+    """And the client is closed with the entry."""
+    await _setup(hass, entry)
+    await _poll(hass, freezer)
+    assert switch.resolved == 0
+    switch.turn_off()
+    await _poll(hass, freezer)
+    switch.error = None
+    await _poll(hass, freezer)
+    await _poll(hass, freezer)
+    assert switch.resolved == 1
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert switch.closed == 1
+
+
 async def test_setup_retried_then_credentials_refused(
     hass: HomeAssistant, switch: FakeSwitch, entry: MockConfigEntry
 ) -> None:

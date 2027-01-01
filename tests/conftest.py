@@ -34,6 +34,9 @@ class FakeSwitch:
         self.object_id = "1.3.6.1.4.1.4526.100.1"
         self.extra: dict[str, Any] = {}
         self.clients: list[dict[str, Any]] = []
+        # Columns it fails to give, and what it was asked.
+        self.broken: set[str] = set()
+        self.tables = self.resolved = self.closed = 0
 
     def _objects(self) -> dict[str, Any]:
         oids: dict[str, Any] = {
@@ -87,10 +90,22 @@ class FakeSwitch:
         objects = self._objects()
         return {oid: objects[oid] for oid in oids if oid in objects}
 
-    async def walk(self, base: str) -> dict[str, Any]:
+    async def table(self, columns: list[str]) -> dict[str, dict[str, Any]]:
         if self.error:
             raise self.error
-        return {oid[len(base) + 1 :]: value for oid, value in self._objects().items() if oid.startswith(f"{base}.")}
+        objects = self._objects().items()
+        self.tables += 1
+        return {
+            base: {oid[len(base) + 1 :]: value for oid, value in objects if oid.startswith(f"{base}.")}
+            for base in columns
+            if base not in self.broken
+        }
+
+    async def async_resolve(self) -> None:
+        self.resolved += 1
+
+    def close(self) -> None:
+        self.closed += 1
 
     def turn_off(self) -> None:
         self.error = SnmpError("No SNMP response received before timeout")

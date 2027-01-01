@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import re
+import time
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
+
+from homeassistant.util import dt as dt_util
 
 from .client import SnmpClient, SnmpError
 from .const import MAX_TEXT
@@ -109,6 +113,9 @@ class Identity:
 class Reading:
     """One poll."""
 
+    # When the counters were read: the clock of the home, and one that never jumps.
+    at: datetime
+    clock: float
     uptime: float | None = None
     interfaces: dict[str, Interface] = field(default_factory=dict)
     cpu: float | None = None
@@ -142,6 +149,17 @@ def mac_address(value: Any) -> str | None:
     return ":".join(f"{byte:02x}" for byte in raw)
 
 
+def _own_mac(addresses: dict[str, Any], types: dict[str, Any]) -> str | None:
+    """MAC address that stays the same: of a port, and given by its maker.
+
+    Containers and virtual machines make theirs up (second bit of the first byte), a new one at each start.
+    """
+    usable = {index: mac for index, value in addresses.items() if (mac := mac_address(value))}
+    made = {index: mac for index, mac in usable.items() if not int(mac[:2], 16) & 2}
+    ports = [mac for index, mac in made.items() if number(types.get(index)) in ETHERNET_TYPES]
+    return min(ports or made.values(), default=None) or next(iter(usable.values()), None)
+
+
 def maker(object_id: str) -> str | None:
     """Manufacturer of a sysObjectID."""
     match = re.match(r"1\.3\.6\.1\.4\.1\.(\d+)(?:\.|$)", object_id)
@@ -159,7 +177,7 @@ async def async_read_identity(client: SnmpClient) -> Identity:
         manufacturer=maker(object_id),
         mac=mac_address(values.get(BRIDGE_MAC)),
     )
-    classes = await client.walk(ENT_CLASS)
+    classes = (await client.table([ENT_CLASS])).get(ENT_CLASS, {})
     chassis = next((index for index, value in classes.items() if number(value) == CHASSIS), None)
     if chassis is not None:
         columns = {"model": ENT_MODEL, "firmware": ENT_SOFTWARE, "serial": ENT_SERIAL}
@@ -167,8 +185,8 @@ async def async_read_identity(client: SnmpClient) -> Identity:
         for name, oid in columns.items():
             setattr(identity, name, text(entity.get(f"{oid}.{chassis}")) or None)
     if identity.mac is None:
-        macs = [mac for value in (await client.walk(IF_MAC)).values() if (mac := mac_address(value))]
-        identity.mac = min(macs, default=None)
+        tables = await client.table([IF_MAC, IF_TYPE])
+        identity.mac = _own_mac(tables.get(IF_MAC, {}), tables.get(IF_TYPE, {}))
     return identity
 
 
@@ -195,9 +213,41 @@ def _labels(names: dict[str, str], ethernet: set[str], bridge: dict[str, int]) -
     return {index: f"Port {ports[index]}" if index in ports else name for index, name in names.items()}
 
 
-def _scalars(sensors: Iterable[dict[str, Any]]) -> list[str]:
-    """OIDs of the sensors that are not tables."""
-    return list(dict.fromkeys(sensor["oid"] for sensor in sensors if "table" not in sensor))
+def _oids(sensors: Iterable[dict[str, Any]], tables: bool) -> list[str]:
+    """OIDs of the sensors that are columns of tables, or of the others."""
+    return list(dict.fromkeys(sensor["oid"] for sensor in sensors if ("table" in sensor) is tables))
+
+
+def _value(sensor: dict[str, Any], values: dict[str, Any], tables: dict[str, dict[str, Any]]) -> Any:
+    """Value of a sensor of a profile, one for all the rows of a table."""
+    if not (table := sensor.get("table")):
+        value = values.get(sensor["oid"])
+        return None if value is None or text(value) in sensor["ignore"] else value
+    rows = [value for value in tables.get(sensor["oid"], {}).values() if text(value) not in sensor["ignore"]]
+    if table == "first" or not rows:
+        return rows[0] if rows else None
+    numbers = [value for row in rows if (value := number(row)) is not None]
+    if not numbers:
+        return None
+    if table == "max":
+        return max(numbers)
+    return sum(numbers) / (len(numbers) if table == "average" else 1)
+
+
+# Read at each poll, all at once.
+LIVE = (
+    IF_NAME,
+    IF_OPER_STATUS,
+    IF_ADMIN_STATUS,
+    IF_HIGH_SPEED,
+    IF_HC_IN_OCTETS,
+    IF_HC_OUT_OCTETS,
+    IF_IN_ERRORS,
+    IF_OUT_ERRORS,
+    HR_PROCESSOR_LOAD,
+)
+# Without them, a poll says nothing.
+NEEDED = (IF_NAME, IF_DESCR, IF_OPER_STATUS)
 
 
 class DeviceReader:
@@ -208,121 +258,123 @@ class DeviceReader:
         self._client = client
         # Sensors of the profiles that this device has, by key.
         self.sensors: dict[str, dict[str, Any]] = {}
-        self._bridge: dict[str, int] | None = None
-        self._aliases: dict[str, Any] = {}
-        self._types: dict[str, Any] = {}
-        # Tables the device does not have, not asked again at each poll.
+        self._still: dict[str, dict[str, Any]] | None = None
+        # Row of the memory in the table of the storages.
+        self._ram: str | None = None
+        # Tables the device has, those it does not have, and those to read in their place.
+        self._present: set[str] = set()
         self._absent: set[str] = set()
+        self._instead: set[str] = set()
 
     def forget(self) -> None:
         """Read everything again at the next poll."""
-        self._bridge = None
+        self._still = None
         self._absent.clear()
+        self._instead.clear()
 
     async def async_probe(self, candidates: dict[str, list[dict[str, Any]]]) -> None:
         """Keep, for each sensor, the first description that the device answers."""
-        values = await self._client.get(_scalars(sensor for sensors in candidates.values() for sensor in sensors))
-        for key, sensors in candidates.items():
-            for sensor in sensors:
-                if await self._value(sensor, values) is not None:
+        sensors = [sensor for descriptions in candidates.values() for sensor in descriptions]
+        values = await self._client.get(_oids(sensors, tables=False))
+        tables = await self._client.table(_oids(sensors, tables=True))
+        for key, descriptions in candidates.items():
+            for sensor in descriptions:
+                if _value(sensor, values, tables) is not None:
                     self.sensors[key] = sensor
                     break
 
-    async def _value(self, sensor: dict[str, Any], values: dict[str, Any]) -> Any:
-        """Value of a sensor: in values, or worked out from its table."""
-        if not (table := sensor.get("table")):
-            value = values.get(sensor["oid"])
-            return None if value is None or text(value) in sensor["ignore"] else value
-        column = await self._client.walk(sensor["oid"])
-        rows = [value for value in column.values() if text(value) not in sensor["ignore"]]
-        if table == "first" or not rows:
-            return rows[0] if rows else None
-        numbers = [value for row in rows if (value := number(row)) is not None]
-        if not numbers:
-            return None
-        if table == "max":
-            return max(numbers)
-        return sum(numbers) / (len(numbers) if table == "average" else 1)
-
-    async def _column(self, oid: str) -> dict[str, Any]:
-        if oid in self._absent:
-            return {}
-        values = await self._client.walk(oid)
-        if not values:
-            self._absent.add(oid)
-        return values
+    async def _read(self, columns: Iterable[str]) -> dict[str, dict[str, Any]]:
+        """Columns of tables, but for those the device does not have."""
+        tables = await self._client.table([column for column in dict.fromkeys(columns) if column not in self._absent])
+        for column in NEEDED:
+            if column in columns and column not in tables and column not in self._absent:
+                raise SnmpError(f"the table {column} cannot be read")
+        # A device that starts up can show empty tables for a while: those already seen are asked again.
+        self._present |= {column for column, rows in tables.items() if rows}
+        self._absent |= tables.keys() - self._present
+        return tables
 
     async def async_read(self) -> Reading:
         """One poll."""
-        values = await self._client.get([SYS_UPTIME, *_scalars(self.sensors.values())])
+        if self._still is None:
+            still = await self._read([IF_TYPE, IF_ALIAS, BRIDGE_PORT_INDEX, HR_STORAGE_TYPE])
+            storages = still.get(HR_STORAGE_TYPE, {})
+            self._ram = next((row for row, kind in storages.items() if str(kind) == HR_STORAGE_RAM), None)
+            self._still = still
+        size_oid, used_oid = f"{HR_STORAGE_SIZE}.{self._ram}", f"{HR_STORAGE_USED}.{self._ram}"
+        sensors = self.sensors.values()
+        # The uptime and the counters right after one another: a restart between the two would be missed.
+        memory = [size_oid, used_oid] if self._ram else []
+        values = await self._client.get([*_oids(sensors, tables=False), *memory, SYS_UPTIME])
         ticks = number(values.get(SYS_UPTIME))
-        reading = Reading(uptime=None if ticks is None else ticks / 100)
-        for key, sensor in self.sensors.items():
-            if (value := await self._value(sensor, values)) is not None:
-                reading.extra[key] = value
-        reading.interfaces = await self._interfaces()
+        reading = Reading(dt_util.utcnow(), time.monotonic(), None if ticks is None else ticks / 100)
+        tables = await self._read([*LIVE, *self._instead, *_oids(sensors, tables=True)])
+        reading.interfaces = await self._interfaces(tables)
         if reading.uptime is None and not reading.interfaces:
             raise SnmpError("the device lets nothing be read")
-        loads = [
-            load for value in (await self._column(HR_PROCESSOR_LOAD)).values() if (load := number(value)) is not None
-        ]
-        if loads:
+        for key, sensor in self.sensors.items():
+            if (value := _value(sensor, values, tables)) is not None:
+                reading.extra[key] = value
+        processors = tables.get(HR_PROCESSOR_LOAD, {}).values()
+        if loads := [load for value in processors if (load := number(value)) is not None]:
             reading.cpu = round(sum(loads) / len(loads), 1)
-        reading.memory = await self._memory()
+        size, used = number(values.get(size_oid)), number(values.get(used_oid))
+        if size and used is not None:
+            reading.memory = round(100 * used / size, 1)
         return reading
 
-    async def _memory(self) -> float | None:
-        kinds = await self._column(HR_STORAGE_TYPE)
-        row = next((index for index, kind in kinds.items() if str(kind) == HR_STORAGE_RAM), None)
-        if row is None:
-            return None
-        size_oid, used_oid = f"{HR_STORAGE_SIZE}.{row}", f"{HR_STORAGE_USED}.{row}"
-        values = await self._client.get([size_oid, used_oid])
-        size, used = number(values.get(size_oid)), number(values.get(used_oid))
-        return round(100 * used / size, 1) if size and used is not None else None
-
-    async def _interfaces(self) -> dict[str, Interface]:
-        """Every interface, by name."""
-        names = {index: text(value) for index, value in (await self._column(IF_NAME)).items()}
+    async def _names(self, tables: dict[str, dict[str, Any]]) -> dict[str, str]:
+        """Name of each interface, by index."""
+        names = {index: text(value) for index, value in tables.get(IF_NAME, {}).items()}
         if not names or not all(names.values()):
-            described = {index: text(value) for index, value in (await self._client.walk(IF_DESCR)).items()}
+            await self._complete(tables, IF_DESCR)
+            described = {index: text(value) for index, value in tables.get(IF_DESCR, {}).items()}
             names = {index: names.get(index) or described.get(index) or index for index in described | names}
-        if self._bridge is None:
-            self._types = await self._client.walk(IF_TYPE)
-            self._aliases = await self._client.walk(IF_ALIAS)
-            bridge = await self._client.walk(BRIDGE_PORT_INDEX)
-            self._bridge = {str(value): int(port) for port, value in bridge.items() if port.isdigit()}
         # Several interfaces of the same name are told apart by their index.
         twins = Counter(names.values())
-        names = {index: name if twins[name] == 1 else f"{name} #{index}" for index, name in names.items()}
-        ethernet = {index for index in names if number(self._types.get(index)) in ETHERNET_TYPES}
-        labels = _labels(names, ethernet, self._bridge)
-        oper = await self._client.walk(IF_OPER_STATUS)
-        admin = await self._column(IF_ADMIN_STATUS)
-        high_speed, speed = await self._column(IF_HIGH_SPEED), await self._column(IF_SPEED)
-        wide_in, wide_out = await self._column(IF_HC_IN_OCTETS), await self._column(IF_HC_OUT_OCTETS)
-        narrow_in = narrow_out = {}
-        if not names.keys() <= wide_in.keys() & wide_out.keys():
-            narrow_in, narrow_out = await self._column(IF_IN_OCTETS), await self._column(IF_OUT_OCTETS)
-        errors_in, errors_out = await self._column(IF_IN_ERRORS), await self._column(IF_OUT_ERRORS)
+        return {index: name if twins[name] == 1 else f"{name} #{index}" for index, name in names.items()}
+
+    async def _complete(self, tables: dict[str, dict[str, Any]], *columns: str) -> None:
+        """Read columns in place of missing ones: now, and with the others from the next poll on."""
+        if missing := [column for column in columns if column not in tables]:
+            tables |= await self._read(missing)
+            self._instead.update(columns)
+
+    async def _interfaces(self, tables: dict[str, dict[str, Any]]) -> dict[str, Interface]:
+        """Every interface, by name."""
+        names = await self._names(tables)
+        if not names.keys() <= tables.get(IF_HC_IN_OCTETS, {}).keys() & tables.get(IF_HC_OUT_OCTETS, {}).keys():
+            await self._complete(tables, IF_IN_OCTETS, IF_OUT_OCTETS)
+        if not names.keys() <= tables.get(IF_HIGH_SPEED, {}).keys():
+            await self._complete(tables, IF_SPEED)
+        assert self._still is not None
+
+        def column(oid: str) -> dict[str, Any]:
+            return tables.get(oid, {})
+
+        types, aliases = self._still.get(IF_TYPE, {}), self._still.get(IF_ALIAS, {})
+        bridge = {
+            str(value): int(port) for port, value in self._still.get(BRIDGE_PORT_INDEX, {}).items() if port.isdigit()
+        }
+        ethernet = {index for index in names if number(types.get(index)) in ETHERNET_TYPES}
+        labels = _labels(names, ethernet, bridge)
         interfaces = {}
         for index, name in names.items():
-            wide = index in wide_in and index in wide_out
-            fast = number(high_speed.get(index))
-            slow = number(speed.get(index))
+            wide = index in column(IF_HC_IN_OCTETS) and index in column(IF_HC_OUT_OCTETS)
+            slow = number(column(IF_SPEED).get(index))
             interfaces[name] = Interface(
                 key=name,
                 index=index,
                 label=labels[index],
                 ethernet=index in ethernet,
-                up=number(oper.get(index)) == STATUS_UP,
-                enabled=number(admin.get(index, STATUS_UP)) == STATUS_UP,
-                alias=text(self._aliases.get(index)),
-                speed=fast or (slow // 1_000_000 if slow else None),
-                received=number((wide_in if wide else narrow_in).get(index)),
-                sent=number((wide_out if wide else narrow_out).get(index)),
+                up=number(column(IF_OPER_STATUS).get(index)) == STATUS_UP,
+                enabled=number(column(IF_ADMIN_STATUS).get(index, STATUS_UP)) == STATUS_UP,
+                alias=text(aliases.get(index)),
+                speed=number(column(IF_HIGH_SPEED).get(index)) or (slow // 1_000_000 if slow else None),
+                received=number(column(IF_HC_IN_OCTETS if wide else IF_IN_OCTETS).get(index)),
+                sent=number(column(IF_HC_OUT_OCTETS if wide else IF_OUT_OCTETS).get(index)),
                 bits=64 if wide else 32,
-                receive_errors=number(errors_in.get(index)),
-                send_errors=number(errors_out.get(index)),
+                receive_errors=number(column(IF_IN_ERRORS).get(index)),
+                send_errors=number(column(IF_OUT_ERRORS).get(index)),
             )
         return interfaces

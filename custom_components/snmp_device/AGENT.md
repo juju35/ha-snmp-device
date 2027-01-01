@@ -5,9 +5,9 @@ Home Assistant custom integration (domain `snmp_device`): any SNMP device set up
 
 ## Architecture
 
-- `client.py` — `SnmpClient.get()` / `walk()` over pysnmp (v1, v2c, v3), one engine per Home Assistant (`async_get_engine`, MIBs loaded in the executor). v1: an unknown object refuses the whole request, asked again without it; no GetBulk. `SnmpAuthError` (v3) ≠ `SnmpError`.
-- `device.py` — standard MIBs → `Identity`, `Interface`, `Reading`. Interfaces are keyed by **name**, never by index. `DeviceReader` remembers the absent tables until `forget()`; `async_probe()` keeps, for each sensor of the profiles, the first candidate the device answers.
-- `traffic.py` — pure counting: `has_restarted`, `counted`, `Traffic` (saved). No Home Assistant import.
+- `client.py` — `SnmpClient.get()` / `table()` over pysnmp (v1, v2c, v3). `table()` reads several columns side by side; a column that fails is **left out** of the answer (an empty one is a table the device does not have). One engine per set of v3 credentials and one for all the communities (`_Engines`): pysnmp mixes up the keys of two devices with the same user name. A client is closed after use. `SnmpAuthError` ≠ `SnmpError`.
+- `device.py` — standard MIBs → `Identity`, `Interface`, `Reading`. Interfaces are keyed by **name**, never by index. A poll is one `get()` and one `table()`: a new column goes in `LIVE`, or in `_still` when it hardly changes. `async_probe()` keeps, for each sensor of the profiles, the first candidate the device answers.
+- `traffic.py` — pure counting: `has_restarted`, `counted`, `Traffic` (saved). Each total keeps the uptime and the time of **its own** last reading: a port can be missing from some polls. No Home Assistant import.
 - `coordinator.py` — polls, identity every hour, `Store` `snmp_device.<entry id>`, `_follow_yaml` while the YAML sensors are there.
 - `yaml_sensors.py` + `_async_take_over` in `__init__.py` — takeover: entry data `takeover` holds interface → direction → entity ID; done once (`taken_over` in the store) when the sensors are neither in the YAML files nor in the states.
 - `profiles.py` + `profiles/*.yaml` — catalogue; the user's `<config>/snmp_device/*.yaml` come first, then the longest `match`.

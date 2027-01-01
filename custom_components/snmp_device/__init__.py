@@ -30,6 +30,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SnmpConfigEntry) -> bool
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN, translation_key="no_answer", translation_placeholders={"error": str(err)}
         ) from err
+    entry.async_on_unload(client.close)
     coordinator = SnmpCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator

@@ -196,8 +196,8 @@ A file with an error is ignored, with a warning in the log.
 ## How it works
 
 - Setup reads the identity (`sysObjectID`, ENTITY-MIB, MAC address of the bridge) and IF-MIB. The ports are numbered from BRIDGE-MIB, or from their names (`g1`, `g2`…)
-- An update reads the uptime and the columns of the tables, in bulk (row by row in v1). Names, model, firmware and profiles are read again every hour, and after a restart of the device
-- A restart of the device is a shorter uptime, except for the wrap of the uptime itself, after 497 days. A 32-bit counter that goes down without a restart has wrapped, unless the traffic would exceed the speed of the port: then it was cleared
+- An update reads the uptime, then all the columns of the tables side by side: 5 requests for a switch with 8 ports and 8 aggregates (18 in v1, which reads row by row). After a silence, a host name is looked up again. Names, model, firmware and profiles are read again every hour, and after a restart of the device
+- A restart of the device is an uptime shorter than the last one, or than the time gone by since, except for the wrap of the uptime itself, after 497 days. A 32-bit counter that goes down without a restart has wrapped, unless the traffic would exceed the speed of the port: then it was cleared
 - After a gap (device or Home Assistant off), the traffic is added to the total, without a rate. If a 32-bit counter wrapped several times meanwhile, only one wrap can be seen
 - The totals are saved in `.storage/snmp_device.<entry id>` every 5 minutes and when Home Assistant stops
 - To debug:

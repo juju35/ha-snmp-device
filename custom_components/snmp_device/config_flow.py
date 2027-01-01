@@ -200,8 +200,11 @@ class SnmpConfigFlow(ConfigFlow, domain=DOMAIN):
         """Read the device, return the errors to show."""
         try:
             client = await SnmpClient.async_create(self.hass, data)
-            self._identity = await async_read_identity(client)
-            self._interfaces = (await DeviceReader(client).async_read()).interfaces
+            try:
+                self._identity = await async_read_identity(client)
+                self._interfaces = (await DeviceReader(client).async_read()).interfaces
+            finally:
+                client.close()
         except SnmpAuthError:
             return {"base": "invalid_auth"}
         except SnmpError:

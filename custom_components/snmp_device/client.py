@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import asyncio
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from functools import partial
+from ipaddress import ip_address
 from typing import Any
 
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_USERNAME, EVENT_HOMEASSISTANT_STOP
@@ -16,7 +20,7 @@ from pysnmp.proto.rfc1905 import EndOfMibView, NoSuchInstance, NoSuchObject
 from pysnmp.smi import view
 
 from .const import (
-    BULK_ROWS,
+    BULK_VALUES,
     CONF_AUTH_KEY,
     CONF_AUTH_PROTOCOL,
     CONF_COMMUNITY,
@@ -26,6 +30,8 @@ from .const import (
     DEFAULT_COMMUNITY,
     DEFAULT_PORT,
     DOMAIN,
+    MAX_COLUMNS,
+    MAX_OBJECTS,
     MAX_ROWS,
     PROTOCOL_NONE,
     REQUEST_RETRIES,
@@ -74,25 +80,66 @@ class SnmpAuthError(SnmpError):
     """The device refuses the credentials (SNMPv3 only: a wrong community gets no answer at all)."""
 
 
-@singleton(f"{DOMAIN}_engine")
-async def async_get_engine(hass: HomeAssistant) -> hlapi.SnmpEngine:
-    """The SNMP engine, shared by every device. Its MIB files are read in a thread, not in the event loop."""
+def _create_engine() -> hlapi.SnmpEngine:
+    """Reads the MIB files: to run in a thread."""
+    engine = hlapi.SnmpEngine()
+    controller = view.MibViewController(engine.message_dispatcher.mib_instrum_controller.get_mib_builder())
+    engine.cache["mibViewController"] = controller
+    controller.mibBuilder.load_modules()
+    return engine
 
-    def _create() -> hlapi.SnmpEngine:
-        engine = hlapi.SnmpEngine()
-        controller = view.MibViewController(engine.message_dispatcher.mib_instrum_controller.get_mib_builder())
-        engine.cache["mibViewController"] = controller
-        controller.mibBuilder.load_modules()
-        return engine
 
-    engine = await hass.async_add_executor_job(_create)
+@dataclass(slots=True)
+class _Shared:
+    engine: hlapi.SnmpEngine
+    users: int = 0
+
+
+@dataclass(slots=True)
+class _Engines:
+    """The SNMP engines in use.
+
+    An engine knows one set of keys per user name: two devices with the same SNMPv3 user and other keys would take
+    each other's. So one engine for each set of credentials, and one for all the communities.
+    """
+
+    shared: dict[tuple[Any, ...], _Shared] = field(default_factory=dict)
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    async def async_acquire(self, hass: HomeAssistant, key: tuple[Any, ...]) -> hlapi.SnmpEngine:
+        async with self.lock:
+            if key not in self.shared:
+                self.shared[key] = _Shared(await hass.async_add_executor_job(_create_engine))
+            self.shared[key].users += 1
+            return self.shared[key].engine
+
+    @callback
+    def release(self, key: tuple[Any, ...]) -> None:
+        shared = self.shared[key]
+        shared.users -= 1
+        if not shared.users:
+            del self.shared[key]
+            _close(shared.engine)
+
+
+@callback
+def _close(engine: hlapi.SnmpEngine) -> None:
+    LCD.unconfigure(engine, None)
+    engine.close_dispatcher()
+
+
+@singleton(f"{DOMAIN}_engines")
+@callback
+def _engines(hass: HomeAssistant) -> _Engines:
+    engines = _Engines()
 
     @callback
     def _stop(_: Event) -> None:
-        LCD.unconfigure(engine, None)
+        for shared in engines.shared.values():
+            LCD.unconfigure(shared.engine, None)
 
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop)
-    return engine
+    return engines
 
 
 def _credentials(data: Mapping[str, Any]) -> hlapi.CommunityData | hlapi.UsmUserData:
@@ -111,33 +158,65 @@ def _credentials(data: Mapping[str, Any]) -> hlapi.CommunityData | hlapi.UsmUser
     return hlapi.UsmUserData(data[CONF_USERNAME], **keys)
 
 
-def _suffix(oid: str, base: str) -> str | None:
-    """What follows base in oid, None when oid is outside of it."""
-    return oid[len(base) + 1 :] if oid.startswith(f"{base}.") else None
+def _engine_key(data: Mapping[str, Any]) -> tuple[Any, ...]:
+    """Devices with the same key share their engine."""
+    if data[CONF_VERSION] != VERSION_3:
+        return ()
+    names = (CONF_USERNAME, CONF_AUTH_PROTOCOL, CONF_AUTH_KEY, CONF_PRIV_PROTOCOL, CONF_PRIV_KEY)
+    return tuple(data.get(name) for name in names)
+
+
+def _is_address(host: str) -> bool:
+    try:
+        ip_address(host)
+    except ValueError:
+        return False
+    return True
 
 
 class SnmpClient:
     """The requests to one device, one at a time: the processor of a switch is small."""
 
-    def __init__(self, engine: hlapi.SnmpEngine, auth: Any, target: Any, v1: bool) -> None:
+    def __init__(self, engine: hlapi.SnmpEngine, auth: Any, address: tuple[str, int], v1: bool) -> None:
         """Use async_create."""
         self._engine = engine
         self._auth = auth
-        self._target = target
+        self._address = address
+        self._target: Any = None
         self._v1 = v1
+        self._release: Callable[[], None] | None = None
 
     @classmethod
     async def async_create(cls, hass: HomeAssistant, data: Mapping[str, Any]) -> SnmpClient:
-        """Client for the address and credentials of a config entry."""
-        engine = await async_get_engine(hass)
+        """Client for the address and credentials of a config entry. To close after use."""
+        engines, key = _engines(hass), _engine_key(data)
+        engine = await engines.async_acquire(hass, key)
         address = (data[CONF_HOST], int(data.get(CONF_PORT, DEFAULT_PORT)))
-        transport = hlapi.Udp6TransportTarget if ":" in data[CONF_HOST] else hlapi.UdpTransportTarget
         try:
-            target = await transport.create(address, timeout=REQUEST_TIMEOUT, retries=REQUEST_RETRIES)
-            auth = _credentials(data)
+            client = cls(engine, _credentials(data), address, data[CONF_VERSION] == VERSION_1)
+            await client.async_resolve()
+        except (PySnmpError, SnmpError) as err:
+            engines.release(key)
+            raise SnmpError(str(err)) from err
+        client._release = partial(engines.release, key)
+        return client
+
+    @callback
+    def close(self) -> None:
+        """Give the engine back."""
+        if self._release:
+            self._release()
+            self._release = None
+
+    async def async_resolve(self) -> None:
+        """Look the host name up, the first time and after a silence: its address may have changed."""
+        if self._target is not None and _is_address(self._address[0]):
+            return
+        transport = hlapi.Udp6TransportTarget if ":" in self._address[0] else hlapi.UdpTransportTarget
+        try:
+            self._target = await transport.create(self._address, timeout=REQUEST_TIMEOUT, retries=REQUEST_RETRIES)
         except (PySnmpError, OSError) as err:
             raise SnmpError(str(err)) from err
-        return cls(engine, auth, target, data[CONF_VERSION] == VERSION_1)
 
     async def _request(self, command: Any, oids: list[str], *args: int) -> tuple[int, int, list[tuple[str, Any]]]:
         objects = [hlapi.ObjectType(hlapi.ObjectIdentity(oid)) for oid in oids]
@@ -156,43 +235,74 @@ class SnmpClient:
         return int(status), int(index or 0), [(str(row[0]), row[1]) for row in rows]
 
     async def get(self, oids: list[str]) -> dict[str, Any]:
-        """Values of these objects, without those that the device does not have."""
+        """Values of these objects, without those that the device does not have or fails to give."""
         values: dict[str, Any] = {}
-        pending = [oids[start : start + BULK_ROWS] for start in range(0, len(oids), BULK_ROWS)]
+        pending = [oids[start : start + MAX_OBJECTS] for start in range(0, len(oids), MAX_OBJECTS)]
         while pending:
             chunk = pending.pop()
             status, index, rows = await self._request(hlapi.get_cmd, chunk)
-            if status == TOO_BIG and len(chunk) > 1:
-                middle = len(chunk) // 2
-                pending += [chunk[:middle], chunk[middle:]]
-            elif status == NO_SUCH_NAME and 1 <= index <= len(chunk):
-                # SNMPv1 refuses the whole request for one unknown object: ask again without it.
+            if not status:
+                values |= {oid: value for oid, value in rows if not isinstance(value, MISSING)}
+            elif status != TOO_BIG and 1 <= index <= len(chunk):
+                # One object fails the whole request (an unknown one does in SNMPv1): ask again without it.
                 if rest := chunk[: index - 1] + chunk[index:]:
                     pending.append(rest)
-            elif not status:
-                values |= {oid: value for oid, value in rows if not isinstance(value, MISSING)}
+            elif len(chunk) > 1:
+                middle = len(chunk) // 2
+                pending += [chunk[:middle], chunk[middle:]]
         return values
 
-    async def walk(self, base: str) -> dict[str, Any]:
-        """One column of a table: what follows its OID (the index of the row) and the value."""
-        values: dict[str, Any] = {}
-        oid = base
-        count = BULK_ROWS
-        while len(values) < MAX_ROWS:
+    async def table(self, columns: list[str]) -> dict[str, dict[str, Any]]:
+        """Columns of tables, read side by side: by column, the index of each row and its value.
+
+        A column that the device does not have is empty. One that it fails to give is left out: what was read of it
+        must not pass for the whole.
+        """
+        tables: dict[str, dict[str, Any]] = {}
+        pending = [columns[start : start + MAX_COLUMNS] for start in range(0, len(columns), MAX_COLUMNS)]
+        for group in pending:
+            tables |= await self._group(group)
+        return tables
+
+    async def _group(self, columns: list[str]) -> dict[str, dict[str, Any]]:
+        tables: dict[str, dict[str, Any]] = {column: {} for column in columns}
+        # Columns still to read, and the last object seen in each.
+        cursor = {column: column for column in columns}
+        values = BULK_VALUES
+        while cursor:
+            asked = list(cursor)[:values]
+            oids = [cursor[column] for column in asked]
             if self._v1:
-                status, _, rows = await self._request(hlapi.next_cmd, [oid])
+                status, index, rows = await self._request(hlapi.next_cmd, oids)
             else:
-                status, _, rows = await self._request(hlapi.bulk_cmd, [oid], 0, count)
-            if status == TOO_BIG and count > 1:
-                count //= 2
+                status, index, rows = await self._request(hlapi.bulk_cmd, oids, 0, values // len(asked))
+            if status == TOO_BIG and values > 1:
+                values //= 2
                 continue
-            if status or not rows:
-                break
-            for name, value in rows:
-                suffix = _suffix(name, base)
+            if status:
+                # In SNMPv1, there is nothing after this column. Otherwise it cannot be read.
+                failed = asked[index - 1] if 1 <= index <= len(asked) else asked[0]
+                del cursor[failed]
+                if not (self._v1 and status == NO_SUCH_NAME):
+                    del tables[failed]
+                continue
+            ended = set() if rows else set(asked)
+            for position, (oid, value) in enumerate(rows):
+                column = asked[position % len(asked)]
+                if column in ended:
+                    continue
+                row = oid[len(column) + 1 :] if oid.startswith(f"{column}.") else None
                 # Past the column, or an agent that goes round in circles.
-                if suffix is None or suffix in values or isinstance(value, MISSING):
-                    return values
-                values[suffix] = value
-                oid = name
-        return values
+                if (
+                    row is None
+                    or row in tables[column]
+                    or isinstance(value, MISSING)
+                    or len(tables[column]) >= MAX_ROWS
+                ):
+                    ended.add(column)
+                    continue
+                tables[column][row] = value
+                cursor[column] = oid
+            for column in ended:
+                del cursor[column]
+        return tables
