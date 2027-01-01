@@ -43,6 +43,7 @@ class SnmpEntity(CoordinatorEntity[SnmpCoordinator]):
             model=profile.model or identity.model or identity.description or None,
             sw_version=identity.firmware,
             serial_number=identity.serial,
+            configuration_url=coordinator.admin_page,
         )
 
 

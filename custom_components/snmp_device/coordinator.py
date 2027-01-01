@@ -61,6 +61,7 @@ class SnmpCoordinator(DataUpdateCoordinator[Reading]):
         self._silent = False
         self.identity = Identity()
         self.profile = Profile()
+        self.admin_page: str | None = None
         self.started: datetime | None = None
         self.traffic: dict[str, dict[str, Traffic]] = {}
         # YAML sensors still to be taken over: interface → direction → entity ID.

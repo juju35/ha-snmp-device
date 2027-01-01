@@ -13,6 +13,7 @@ from .const import CONF_PERIODS, DOMAIN, ISSUE_YAML
 from .coordinator import SnmpConfigEntry, SnmpCoordinator, store_for
 from .entity import interface_of, unique_id
 from .sensor import PERIOD_KEYS
+from .web import async_admin_page
 from .yaml_sensors import async_yaml_sensors
 
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
@@ -33,6 +34,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SnmpConfigEntry) -> bool
     entry.async_on_unload(client.close)
     coordinator = SnmpCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
+    coordinator.admin_page = await async_admin_page(hass, entry.entry_id, entry.data[CONF_HOST])
     entry.runtime_data = coordinator
     _remove_unchosen(hass, entry)
     if coordinator.takeover:
