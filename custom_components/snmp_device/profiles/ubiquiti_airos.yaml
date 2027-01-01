@@ -1,0 +1,13 @@
+name: Ubiquiti airMAX radios (airOS)
+match:
+  - 1.3.6.1.4.1.41112.1.4
+  - 1.3.6.1.4.1.10002.1
+manufacturer: Ubiquiti
+sensors:
+  - key: signal
+    name: Signal
+    oid: 1.3.6.1.4.1.41112.1.4.5.1.5
+    unit: dBm
+    device_class: signal_strength
+    state_class: measurement
+    table: first

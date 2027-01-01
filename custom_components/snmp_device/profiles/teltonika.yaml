@@ -1,0 +1,13 @@
+name: Teltonika routers
+match: 1.3.6.1.4.1.48690
+manufacturer: Teltonika
+sensors:
+  - key: modem_temperature
+    name: Modem temperature
+    oid: 1.3.6.1.4.1.48690.2.2.1.17
+    unit: °C
+    device_class: temperature
+    state_class: measurement
+    table: first
+    scale: 0.1
+    precision: 1

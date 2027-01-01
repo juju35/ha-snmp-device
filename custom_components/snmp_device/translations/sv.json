@@ -1,0 +1,148 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "SNMP-enhet",
+        "description": "Ange enhetens adress. SNMP måste vara påslaget i dess inställningar; ge den en fast IP-adress.",
+        "data": {
+          "host": "Värd",
+          "port": "Port",
+          "version": "SNMP-version"
+        },
+        "data_description": {
+          "host": "Enhetens IP-adress eller värdnamn, till exempel 192.168.1.12.",
+          "port": "161 som standard.",
+          "version": "v2c för de flesta enheter. v1 har bara 32-bitars räknare, v3 krypterar förfrågningarna."
+        }
+      },
+      "reconfigure": {
+        "title": "Ändra adressen eller inloggningsuppgifterna",
+        "description": "Enheten måste vara på: dess svar kontrolleras.",
+        "data": {
+          "host": "Värd",
+          "port": "Port",
+          "version": "SNMP-version"
+        },
+        "data_description": {
+          "host": "Enhetens IP-adress eller värdnamn, till exempel 192.168.1.12.",
+          "port": "161 som standard.",
+          "version": "v2c för de flesta enheter. v1 har bara 32-bitars räknare, v3 krypterar förfrågningarna."
+        }
+      },
+      "community": {
+        "title": "Community",
+        "description": "Community för {host}. Endast läsning räcker.",
+        "data": {
+          "community": "Community"
+        },
+        "data_description": {
+          "community": "Som den står i enhetens SNMP-inställningar, ofta public."
+        }
+      },
+      "v3": {
+        "title": "SNMPv3-användare",
+        "description": "Användare på {host}. Endast läsning räcker.",
+        "data": {
+          "username": "Användarnamn",
+          "auth_protocol": "Autentiseringsprotokoll",
+          "auth_key": "Autentiseringsnyckel",
+          "priv_protocol": "Krypteringsprotokoll",
+          "priv_key": "Krypteringsnyckel"
+        },
+        "data_description": {
+          "auth_key": "Minst 8 tecken. Lämna tomt utan autentisering.",
+          "priv_key": "Minst 8 tecken. Lämna tomt utan kryptering."
+        }
+      },
+      "interfaces": {
+        "title": "Enhet hittad",
+        "description": "{device}\n\nVälj vad som blir entiteter. Du kan ändra det senare i alternativen.",
+        "data": {
+          "name": "Namn",
+          "interfaces": "Portar och gränssnitt",
+          "periods": "Dagens och månadens totaler",
+          "takeover": "Ta över YAML-sensorerna"
+        },
+        "data_description": {
+          "name": "Enhetens namn; entiteternas namn börjar med det.",
+          "interfaces": "Portarna är valda, resten (VLAN, aggregeringar, loopback) är det inte.",
+          "periods": "Lägger till trafiken som tagits emot och skickats i dag och denna månad, för varje port.",
+          "takeover": "{count} trafiksensorer för den här enheten hittades i dina YAML-filer. De nya tar över deras entitets-ID:n, och därmed deras historik, när du har tagit bort dem från filerna."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Inget användbart svar. Kontrollera adressen, versionen, community och att enheten tar emot förfrågningar från Home Assistant.",
+      "invalid_auth": "Enheten nekar den här användaren eller de här nycklarna.",
+      "key_too_short": "Det här protokollet kräver en nyckel på minst 8 tecken.",
+      "privacy_needs_authentication": "Kryptering kräver ett autentiseringsprotokoll."
+    },
+    "abort": {
+      "already_configured": "Enheten är redan konfigurerad.",
+      "reauth_successful": "Inloggningsuppgifterna har uppdaterats.",
+      "reconfigure_successful": "Enheten har uppdaterats.",
+      "wrong_device": "En annan enhet svarar på den här adressen."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alternativ",
+        "data": {
+          "interfaces": "Portar och gränssnitt",
+          "scan_interval": "Uppdateringsintervall",
+          "periods": "Dagens och månadens totaler"
+        },
+        "data_description": {
+          "interfaces": "Entiteterna för ett gränssnitt som inte längre är valt tas bort.",
+          "scan_interval": "Behåll 30 sekunder eller mindre om enheten bara har 32-bitars räknare: på en belastad gigabitport börjar de om från noll var 34:e sekund.",
+          "periods": "Lägger till trafiken som tagits emot och skickats i dag och denna månad, för varje port."
+        }
+      }
+    }
+  },
+  "selector": {
+    "version": {
+      "options": {
+        "1": "v1",
+        "2c": "v2c",
+        "3": "v3"
+      }
+    },
+    "auth_protocol": {
+      "options": {
+        "none": "Ingen",
+        "md5": "MD5",
+        "sha": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512"
+      }
+    },
+    "priv_protocol": {
+      "options": {
+        "none": "Ingen",
+        "des": "DES",
+        "aes128": "AES-128",
+        "aes192": "AES-192",
+        "aes256": "AES-256"
+      }
+    }
+  },
+  "issues": {
+    "remove_yaml": {
+      "title": "{name}: YAML-sensorer att ta bort",
+      "description": "De nya sensorerna för {name} är redo att ersätta {count} sensorer skrivna i YAML:\n\n{entities}\n\nTills vidare körs båda sida vid sida, så att du kan jämföra dem.\n\n1. Ta bort `snmp`-sensorerna för `{host}` från dina YAML-filer.\n2. Starta om Home Assistant.\n\nDe nya sensorerna tar då över dessa entitets-ID:n och fortsätter deras historik. Om någon av dem hade ett `unique_id`, ta också bort dess gamla entitet i **Inställningar → Enheter och tjänster → Entiteter**."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "Enheten svarar inte: {error}"
+    },
+    "invalid_auth": {
+      "message": "Enheten nekar inloggningsuppgifterna."
+    }
+  }
+}

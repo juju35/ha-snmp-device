@@ -1,0 +1,148 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "SNMP-enhed",
+        "description": "Indtast enhedens adresse. SNMP skal være slået til i dens indstillinger; giv den en fast IP-adresse.",
+        "data": {
+          "host": "Vært",
+          "port": "Port",
+          "version": "SNMP-version"
+        },
+        "data_description": {
+          "host": "Enhedens IP-adresse eller værtsnavn, for eksempel 192.168.1.12.",
+          "port": "161 som standard.",
+          "version": "v2c til de fleste enheder. v1 har kun 32-bit tællere, v3 krypterer forespørgslerne."
+        }
+      },
+      "reconfigure": {
+        "title": "Skift adresse eller loginoplysninger",
+        "description": "Enheden skal være tændt: dens svar kontrolleres.",
+        "data": {
+          "host": "Vært",
+          "port": "Port",
+          "version": "SNMP-version"
+        },
+        "data_description": {
+          "host": "Enhedens IP-adresse eller værtsnavn, for eksempel 192.168.1.12.",
+          "port": "161 som standard.",
+          "version": "v2c til de fleste enheder. v1 har kun 32-bit tællere, v3 krypterer forespørgslerne."
+        }
+      },
+      "community": {
+        "title": "Community",
+        "description": "Community for {host}. Skrivebeskyttet adgang er nok.",
+        "data": {
+          "community": "Community"
+        },
+        "data_description": {
+          "community": "Som angivet i enhedens SNMP-indstillinger, ofte public."
+        }
+      },
+      "v3": {
+        "title": "SNMPv3-bruger",
+        "description": "Bruger på {host}. Skrivebeskyttet adgang er nok.",
+        "data": {
+          "username": "Brugernavn",
+          "auth_protocol": "Godkendelsesprotokol",
+          "auth_key": "Godkendelsesnøgle",
+          "priv_protocol": "Krypteringsprotokol",
+          "priv_key": "Krypteringsnøgle"
+        },
+        "data_description": {
+          "auth_key": "Mindst 8 tegn. Lad feltet være tomt uden godkendelse.",
+          "priv_key": "Mindst 8 tegn. Lad feltet være tomt uden kryptering."
+        }
+      },
+      "interfaces": {
+        "title": "Enhed fundet",
+        "description": "{device}\n\nVælg, hvad der skal blive til entiteter. Du kan ændre det senere i indstillingerne.",
+        "data": {
+          "name": "Navn",
+          "interfaces": "Porte og grænseflader",
+          "periods": "Dagens og månedens totaler",
+          "takeover": "Overtag YAML-sensorerne"
+        },
+        "data_description": {
+          "name": "Enhedens navn; navnene på dens entiteter begynder med det.",
+          "interfaces": "Portene er valgt, resten (VLAN, aggregeringer, loopback) er ikke.",
+          "periods": "Tilføjer den trafik, der er modtaget og sendt i dag og i denne måned, for hver port.",
+          "takeover": "Der blev fundet {count} trafiksensorer for denne enhed i dine YAML-filer. De nye overtager deres entitets-ID'er og dermed deres historik, når du har fjernet dem fra filerne."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Intet brugbart svar. Kontrollér adressen, versionen, community, og at enheden accepterer forespørgsler fra Home Assistant.",
+      "invalid_auth": "Enheden afviser denne bruger eller disse nøgler.",
+      "key_too_short": "Denne protokol kræver en nøgle på mindst 8 tegn.",
+      "privacy_needs_authentication": "Kryptering kræver en godkendelsesprotokol."
+    },
+    "abort": {
+      "already_configured": "Denne enhed er allerede konfigureret.",
+      "reauth_successful": "Loginoplysningerne er opdateret.",
+      "reconfigure_successful": "Enheden er opdateret.",
+      "wrong_device": "En anden enhed svarer på denne adresse."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Indstillinger",
+        "data": {
+          "interfaces": "Porte og grænseflader",
+          "scan_interval": "Opdateringsinterval",
+          "periods": "Dagens og månedens totaler"
+        },
+        "data_description": {
+          "interfaces": "Entiteterne for en grænseflade, der ikke længere er valgt, slettes.",
+          "scan_interval": "Behold 30 sekunder eller mindre, hvis enheden kun har 32-bit tællere: på en travl gigabitport starter de forfra hvert 34. sekund.",
+          "periods": "Tilføjer den trafik, der er modtaget og sendt i dag og i denne måned, for hver port."
+        }
+      }
+    }
+  },
+  "selector": {
+    "version": {
+      "options": {
+        "1": "v1",
+        "2c": "v2c",
+        "3": "v3"
+      }
+    },
+    "auth_protocol": {
+      "options": {
+        "none": "Ingen",
+        "md5": "MD5",
+        "sha": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512"
+      }
+    },
+    "priv_protocol": {
+      "options": {
+        "none": "Ingen",
+        "des": "DES",
+        "aes128": "AES-128",
+        "aes192": "AES-192",
+        "aes256": "AES-256"
+      }
+    }
+  },
+  "issues": {
+    "remove_yaml": {
+      "title": "{name}: YAML-sensorer, der skal fjernes",
+      "description": "De nye sensorer for {name} er klar til at erstatte {count} sensorer skrevet i YAML:\n\n{entities}\n\nIndtil videre kører begge side om side, så du kan sammenligne dem.\n\n1. Fjern `snmp`-sensorerne for `{host}` fra dine YAML-filer.\n2. Genstart Home Assistant.\n\nDe nye sensorer overtager så disse entitets-ID'er og fortsætter deres historik. Havde en af dem et `unique_id`, så slet også dens gamle entitet i **Indstillinger → Enheder og tjenester → Entiteter**."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "Enheden svarer ikke: {error}"
+    },
+    "invalid_auth": {
+      "message": "Enheden afviser loginoplysningerne."
+    }
+  }
+}

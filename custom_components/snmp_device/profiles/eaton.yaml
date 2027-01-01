@@ -1,0 +1,56 @@
+name: Eaton UPS (XUPS-MIB)
+match: 1.3.6.1.4.1.534
+manufacturer: Eaton
+sensors:
+  - key: battery_charge
+    name: Battery charge
+    oid: 1.3.6.1.4.1.534.1.2.4.0
+    unit: '%'
+    device_class: battery
+    state_class: measurement
+  - key: battery_runtime
+    name: Battery runtime
+    oid: 1.3.6.1.4.1.534.1.2.1.0
+    device_class: duration
+    state_class: measurement
+    unit: min
+    scale: 0.016666666667
+  - key: ups_load
+    name: Load
+    oid: 1.3.6.1.4.1.534.1.4.1.0
+    unit: '%'
+    state_class: measurement
+    precision: 0
+    icon: mdi:gauge
+  - key: ups_power
+    name: Output power
+    oid: 1.3.6.1.4.1.534.1.4.4.1.4
+    unit: W
+    device_class: power
+    state_class: measurement
+    precision: 1
+    table: sum
+  - key: input_voltage
+    name: Input voltage
+    oid: 1.3.6.1.4.1.534.1.3.4.1.2
+    unit: V
+    device_class: voltage
+    state_class: measurement
+    table: first
+  - key: output_source
+    name: Output source
+    oid: 1.3.6.1.4.1.534.1.4.5.0
+    values:
+      1: other
+      2: none
+      3: normal
+      4: bypass
+      5: battery
+      6: booster
+      7: reducer
+      8: normal
+      9: normal
+      10: high efficiency
+      11: maintenance bypass
+      12: energy saver
+    icon: mdi:power-plug-battery

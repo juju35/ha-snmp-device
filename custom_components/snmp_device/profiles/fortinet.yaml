@@ -1,0 +1,25 @@
+name: Fortinet FortiGate
+match: 1.3.6.1.4.1.12356.101
+manufacturer: Fortinet
+info:
+  firmware: 1.3.6.1.4.1.12356.101.4.1.1.0
+sensors:
+  - key: cpu
+    name: CPU usage
+    oid: 1.3.6.1.4.1.12356.101.4.1.3.0
+    unit: '%'
+    state_class: measurement
+    precision: 0
+    icon: mdi:cpu-64-bit
+  - key: memory
+    name: Memory usage
+    oid: 1.3.6.1.4.1.12356.101.4.1.4.0
+    unit: '%'
+    state_class: measurement
+    precision: 0
+    icon: mdi:memory
+  - key: sessions
+    name: Sessions
+    oid: 1.3.6.1.4.1.12356.101.4.1.8.0
+    state_class: measurement
+    icon: mdi:swap-horizontal

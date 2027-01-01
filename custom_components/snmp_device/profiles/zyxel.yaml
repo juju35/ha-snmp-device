@@ -1,0 +1,18 @@
+name: Zyxel firewalls and access points (ZLD)
+match: 1.3.6.1.4.1.890
+manufacturer: Zyxel
+sensors:
+  - key: cpu
+    name: CPU usage
+    oid: 1.3.6.1.4.1.890.1.6.22.1.1.0
+    unit: '%'
+    state_class: measurement
+    precision: 0
+    icon: mdi:cpu-64-bit
+  - key: memory
+    name: Memory usage
+    oid: 1.3.6.1.4.1.890.1.6.22.1.2.0
+    unit: '%'
+    state_class: measurement
+    precision: 0
+    icon: mdi:memory

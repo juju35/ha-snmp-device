@@ -1,0 +1,13 @@
+name: Aruba CX switches
+match: 1.3.6.1.4.1.47196.4.1.1.1
+manufacturer: HPE Aruba
+sensors:
+  - key: temperature
+    name: Temperature
+    oid: 1.3.6.1.4.1.47196.4.1.1.3.11.3.1.1.7
+    unit: °C
+    device_class: temperature
+    state_class: measurement
+    table: max
+    scale: 0.001
+    precision: 1

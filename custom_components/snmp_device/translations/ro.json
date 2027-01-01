@@ -1,0 +1,148 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Dispozitiv SNMP",
+        "description": "Introdu adresa dispozitivului. SNMP trebuie să fie activat în setările lui; atribuie-i o adresă IP fixă.",
+        "data": {
+          "host": "Gazdă",
+          "port": "Port",
+          "version": "Versiune SNMP"
+        },
+        "data_description": {
+          "host": "Adresa IP sau numele de gazdă al dispozitivului, de exemplu 192.168.1.12.",
+          "port": "161 implicit.",
+          "version": "v2c pentru majoritatea dispozitivelor. v1 are doar contoare pe 32 de biți, v3 criptează cererile."
+        }
+      },
+      "reconfigure": {
+        "title": "Schimbă adresa sau datele de acces",
+        "description": "Dispozitivul trebuie să fie pornit: răspunsul lui este verificat.",
+        "data": {
+          "host": "Gazdă",
+          "port": "Port",
+          "version": "Versiune SNMP"
+        },
+        "data_description": {
+          "host": "Adresa IP sau numele de gazdă al dispozitivului, de exemplu 192.168.1.12.",
+          "port": "161 implicit.",
+          "version": "v2c pentru majoritatea dispozitivelor. v1 are doar contoare pe 32 de biți, v3 criptează cererile."
+        }
+      },
+      "community": {
+        "title": "Comunitate",
+        "description": "Comunitatea pentru {host}. Este suficient accesul doar în citire.",
+        "data": {
+          "community": "Comunitate"
+        },
+        "data_description": {
+          "community": "Așa cum apare în setările SNMP ale dispozitivului, adesea public."
+        }
+      },
+      "v3": {
+        "title": "Utilizator SNMPv3",
+        "description": "Utilizatorul pentru {host}. Este suficient accesul doar în citire.",
+        "data": {
+          "username": "Nume de utilizator",
+          "auth_protocol": "Protocol de autentificare",
+          "auth_key": "Cheie de autentificare",
+          "priv_protocol": "Protocol de criptare",
+          "priv_key": "Cheie de criptare"
+        },
+        "data_description": {
+          "auth_key": "Cel puțin 8 caractere. Lasă gol fără autentificare.",
+          "priv_key": "Cel puțin 8 caractere. Lasă gol fără criptare."
+        }
+      },
+      "interfaces": {
+        "title": "Dispozitiv găsit",
+        "description": "{device}\n\nAlege ce devine entitate. Poți schimba mai târziu în opțiuni.",
+        "data": {
+          "name": "Nume",
+          "interfaces": "Porturi și interfețe",
+          "periods": "Totalurile zilei și ale lunii",
+          "takeover": "Preia senzorii YAML"
+        },
+        "data_description": {
+          "name": "Numele dispozitivului; numele entităților lui încep cu el.",
+          "interfaces": "Porturile sunt alese, restul (VLAN, agregări, buclă locală) nu.",
+          "periods": "Adaugă traficul primit și trimis astăzi și luna aceasta, pentru fiecare port.",
+          "takeover": "În fișierele tale YAML au fost găsiți senzori de trafic ai acestui dispozitiv ({count}). Cei noi le vor prelua ID-urile de entitate, deci și istoricul, după ce îi elimini din aceste fișiere."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Niciun răspuns utilizabil. Verifică adresa, versiunea, comunitatea și dacă dispozitivul acceptă cereri de la Home Assistant.",
+      "invalid_auth": "Dispozitivul refuză acest utilizator sau aceste chei.",
+      "key_too_short": "Acest protocol are nevoie de o cheie de cel puțin 8 caractere.",
+      "privacy_needs_authentication": "Criptarea are nevoie de un protocol de autentificare."
+    },
+    "abort": {
+      "already_configured": "Acest dispozitiv este deja configurat.",
+      "reauth_successful": "Datele de acces au fost actualizate.",
+      "reconfigure_successful": "Dispozitivul a fost actualizat.",
+      "wrong_device": "La această adresă răspunde alt dispozitiv."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opțiuni",
+        "data": {
+          "interfaces": "Porturi și interfețe",
+          "scan_interval": "Interval de actualizare",
+          "periods": "Totalurile zilei și ale lunii"
+        },
+        "data_description": {
+          "interfaces": "Entitățile unei interfețe care nu mai este aleasă sunt șterse.",
+          "scan_interval": "Păstrează 30 de secunde sau mai puțin dacă dispozitivul are doar contoare pe 32 de biți: pe un port gigabit încărcat, revin la zero la fiecare 34 de secunde.",
+          "periods": "Adaugă traficul primit și trimis astăzi și luna aceasta, pentru fiecare port."
+        }
+      }
+    }
+  },
+  "selector": {
+    "version": {
+      "options": {
+        "1": "v1",
+        "2c": "v2c",
+        "3": "v3"
+      }
+    },
+    "auth_protocol": {
+      "options": {
+        "none": "Niciunul",
+        "md5": "MD5",
+        "sha": "SHA-1",
+        "sha224": "SHA-224",
+        "sha256": "SHA-256",
+        "sha384": "SHA-384",
+        "sha512": "SHA-512"
+      }
+    },
+    "priv_protocol": {
+      "options": {
+        "none": "Niciunul",
+        "des": "DES",
+        "aes128": "AES-128",
+        "aes192": "AES-192",
+        "aes256": "AES-256"
+      }
+    }
+  },
+  "issues": {
+    "remove_yaml": {
+      "title": "{name}: senzori YAML de eliminat",
+      "description": "Noii senzori ai {name} sunt gata să înlocuiască senzorii scriși în YAML ({count}):\n\n{entities}\n\nDeocamdată funcționează în paralel, ca să îi poți compara.\n\n1. Elimină senzorii `snmp` ai `{host}` din fișierele YAML.\n2. Repornește Home Assistant.\n\nNoii senzori preiau atunci aceste ID-uri de entitate și le continuă istoricul. Dacă unul dintre ei avea un `unique_id`, șterge și vechea lui entitate din **Setări → Dispozitive și servicii → Entități**."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "Dispozitivul nu răspunde: {error}"
+    },
+    "invalid_auth": {
+      "message": "Dispozitivul refuză datele de acces."
+    }
+  }
+}
